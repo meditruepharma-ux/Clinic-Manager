@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OB/GYN Clinic Manager — Open Source EHR</title>
+  <title>OB/GYN Clinic Manager v2.0 — Open Source EHR</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @media print {
@@ -26,19 +26,23 @@
   <!-- Top Navigation -->
   <header class="bg-teal-700 text-white shadow-md no-print">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2">
-        <span class="bg-white text-teal-700 font-bold px-2.5 py-1 rounded-lg text-sm">OB/GYN</span>
+      <div class="flex items-center gap-2.5">
+        <span class="bg-white text-teal-700 font-extrabold px-2.5 py-1 rounded-lg text-sm tracking-tight">OB/GYN</span>
         <div>
           <h1 id="header-clinic-name" class="font-bold text-lg leading-tight">Women's Care & Maternity Clinic</h1>
-          <p id="header-doc-info" class="text-xs text-teal-100">Dr. A. Sharma (MS OBGY) • Local-First Clinic Manager</p>
+          <p id="header-doc-info" class="text-xs text-teal-100">Dr. A. Sharma, MBBS, MS (OBGY) • Local-First EHR</p>
         </div>
       </div>
+
       <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="bg-teal-900/70 border border-teal-500/40 px-3 py-1.5 rounded-lg font-semibold text-emerald-200">
+          Today's OPD: <span id="today-visits-badge">0</span> pts • ₹<span id="today-collection-badge">0</span>
+        </div>
         <button onclick="shareAppOnWhatsApp()" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1.5 rounded-lg font-semibold shadow-sm transition">
-          📲 Share App on WA
+          📲 Share App
         </button>
         <button onclick="openSettings()" class="bg-teal-800 hover:bg-teal-900 px-3 py-1.5 rounded-lg font-medium transition">⚙️ Clinic Setup</button>
-        <button onclick="exportBackup()" class="bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg font-medium transition">⬇️ Backup JSON</button>
+        <button onclick="exportBackup()" class="bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg font-medium transition">⬇️ Backup</button>
         <label class="bg-teal-600 hover:bg-teal-500 px-3 py-1.5 rounded-lg font-medium cursor-pointer transition">
           ⬆️ Restore
           <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
@@ -63,11 +67,18 @@
         type="text"
         id="search-input"
         oninput="renderPatientList()"
-        placeholder="Search by name, phone, or ID..."
-        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg mb-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
+        placeholder="Search name, phone, ID, or tag..."
+        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg mb-2 focus:outline-none focus:ring-2 focus:ring-teal-500"
       />
 
-      <div id="patient-list" class="space-y-2 max-h-[65vh] overflow-y-auto pr-1">
+      <!-- Quick Filter Pills -->
+      <div class="flex gap-1.5 mb-3 text-[11px] overflow-x-auto pb-1">
+        <button onclick="setFilter('ALL')" id="filter-ALL" class="filter-pill px-2.5 py-1 rounded-full font-semibold bg-teal-600 text-white">All</button>
+        <button onclick="setFilter('ANC')" id="filter-ANC" class="filter-pill px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-600">Pregnant (ANC)</button>
+        <button onclick="setFilter('GYNEC')" id="filter-GYNEC" class="filter-pill px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-600">Gynec / PCOS</button>
+      </div>
+
+      <div id="patient-list" class="space-y-2 max-h-[64vh] overflow-y-auto pr-1">
         <!-- Populated by JS -->
       </div>
     </section>
@@ -79,7 +90,7 @@
         <div class="text-4xl mb-3">🩺</div>
         <h3 class="text-lg font-bold text-slate-700">Select or Register a Patient</h3>
         <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">
-          All patient records stay 100% private on this device. Register a new patient to auto-calculate EDD, track ANC visits, print prescriptions, and send WhatsApp follow-ups.
+          100% local privacy. Supports LMP & USG-Corrected EDD, ANC Vitals/Lab Flowsheets, Custom Rx Templates, Fee Receipts, and WhatsApp Follow-Ups.
         </p>
         <button onclick="openNewPatientModal()" class="mt-4 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">
           + Register First Patient
@@ -92,11 +103,13 @@
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
           <div class="flex flex-wrap justify-between items-start gap-4 border-b border-slate-100 pb-4">
             <div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <h2 id="pt-name" class="text-xl font-bold text-slate-900"></h2>
                 <span id="pt-blood" class="text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded"></span>
+                <span id="pt-tag-badge" class="text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded"></span>
               </div>
-              <p id="pt-meta" class="text-sm text-slate-500 mt-0.5"></p>
+              <p id="pt-meta" class="text-sm text-slate-600 mt-1"></p>
+              <p id="pt-gynec-meta" class="text-xs text-slate-500 mt-0.5"></p>
             </div>
             <div class="flex gap-2">
               <button onclick="editCurrentPatient()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-medium">Edit Info</button>
@@ -111,11 +124,11 @@
               <p id="pt-gpla" class="font-bold text-slate-800 text-sm mt-0.5">-</p>
             </div>
             <div>
-              <span class="text-[11px] uppercase tracking-wider text-teal-700 font-semibold">LMP</span>
+              <span class="text-[11px] uppercase tracking-wider text-teal-700 font-semibold">LMP (Cycle)</span>
               <p id="pt-lmp" class="font-bold text-slate-800 text-sm mt-0.5">-</p>
             </div>
             <div>
-              <span class="text-[11px] uppercase tracking-wider text-teal-700 font-semibold">Est. Due Date (EDD)</span>
+              <span id="pt-edd-label" class="text-[11px] uppercase tracking-wider text-teal-700 font-semibold">Est. Due Date (EDD)</span>
               <p id="pt-edd" class="font-bold text-teal-800 text-sm mt-0.5">-</p>
             </div>
             <div>
@@ -131,26 +144,50 @@
           </div>
         </div>
 
+        <!-- ANC Vitals & Lab Flowsheet Grid -->
+        <div id="flowsheet-card" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-slate-800 text-base">📊 ANC Vitals & Lab Trend Flowsheet</h3>
+            <span class="text-[11px] text-slate-400">Auto-populated from visits</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                  <th class="py-2 px-2.5">Date</th>
+                  <th class="py-2 px-2">GA</th>
+                  <th class="py-2 px-2">Wt (kg)</th>
+                  <th class="py-2 px-2">BP</th>
+                  <th class="py-2 px-2">Hb (g/dL)</th>
+                  <th class="py-2 px-2">TSH / OGTT</th>
+                  <th class="py-2 px-2">FH / FHR</th>
+                </tr>
+              </thead>
+              <tbody id="flowsheet-body" class="divide-y divide-slate-100">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- New Consultation / Visit & Rx Form -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h3 class="font-bold text-slate-800 text-base">New Consultation & Prescription</h3>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="applyProtocol('anc1')" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-md font-medium">+ Early ANC Kit</button>
-              <button type="button" onclick="applyProtocol('anc2')" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-md font-medium">+ 2nd Trim (Fe+Ca+DHA)</button>
-              <button type="button" onclick="applyProtocol('pcos')" class="text-xs bg-purple-50 hover:bg-purple-100 text-purple-700 px-2.5 py-1 rounded-md font-medium">+ PCOS / Cycle Reg</button>
+            <h3 class="font-bold text-slate-800 text-base">New Consultation, Labs & Prescription</h3>
+            <div id="protocol-buttons" class="flex flex-wrap gap-1.5">
+              <!-- Built-in + Custom Saved Kits populated by JS -->
             </div>
           </div>
 
-          <!-- Vitals Row -->
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
+          <!-- Vitals & Obstetric Exam Row -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-3">
             <div>
               <label class="block text-xs font-medium text-slate-600 mb-1">Visit Type</label>
-              <select id="v-type" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5">
+              <select id="v-type" class="w-full text-sm border border-slate-300 rounded-lg px-2 py-1.5">
                 <option value="ANC Follow-up">ANC Follow-up</option>
                 <option value="First ANC Booking">First ANC Booking</option>
                 <option value="Gynec / PCOS">Gynec / PCOS</option>
-                <option value="Infertility Workup">Infertility Workup</option>
+                <option value="Infertility / Follicular">Infertility / Follicular</option>
                 <option value="Postnatal Check">Postnatal Check</option>
               </select>
             </div>
@@ -163,8 +200,8 @@
               <input type="text" id="v-wt" placeholder="58.5" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">FHR / Pallor</label>
-              <input type="text" id="v-fhr" placeholder="144 bpm / Nil" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+              <label class="block text-xs font-medium text-slate-600 mb-1">Fundal Ht / FHR</label>
+              <input type="text" id="v-fhr" placeholder="24w / 144 bpm" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-600 mb-1">Next Visit</label>
@@ -172,17 +209,49 @@
             </div>
           </div>
 
+          <!-- Lab Values & Billing Row -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Hb (g/dL)</label>
+              <input type="text" id="v-hb" placeholder="11.8" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">TSH (mIU/L)</label>
+              <input type="text" id="v-tsh" placeholder="2.1" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">OGTT / Sugar</label>
+              <input type="text" id="v-sugar" placeholder="118 mg/dL" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Fee Charged (₹)</label>
+              <input type="number" id="v-fee" placeholder="500" min="0" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Payment Mode</label>
+              <select id="v-paymode" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2 py-1">
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI</option>
+                <option value="Card">Card</option>
+                <option value="Complimentary">Follow-up Free</option>
+              </select>
+            </div>
+          </div>
+
           <!-- Clinical Notes -->
           <div class="mb-4">
             <label class="block text-xs font-medium text-slate-600 mb-1">Clinical Findings / Ultrasound / Advice</label>
-            <textarea id="v-notes" rows="2" placeholder="Complaints, fundal height, USG remarks, dietary/lifestyle advice..." class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2"></textarea>
+            <textarea id="v-notes" rows="2" placeholder="Complaints, USG findings, cervical length, dietary/lifestyle advice..." class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2"></textarea>
           </div>
 
           <!-- Medicine Builder -->
           <div class="mb-4">
-            <div class="flex items-center justify-between mb-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Rx — Medicines</label>
-              <button type="button" onclick="addMedRow()" class="text-xs text-teal-700 hover:text-teal-900 font-semibold">+ Add Medicine</button>
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="saveCurrentAsProtocol()" class="text-xs text-indigo-700 hover:text-indigo-900 font-semibold">★ Save as Favorite Kit</button>
+                <button type="button" onclick="addMedRow()" class="text-xs text-teal-700 hover:text-teal-900 font-semibold">+ Add Medicine</button>
+              </div>
             </div>
             <div id="med-rows" class="space-y-2">
               <!-- Medicine inputs -->
@@ -194,7 +263,7 @@
               Save Visit
             </button>
             <button type="button" onclick="saveVisit('whatsapp')" class="bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg shadow-sm">
-              Save & Send WhatsApp 💬
+              Save & WhatsApp 💬
             </button>
             <button type="button" onclick="saveVisit('print')" class="bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg shadow-sm">
               Save & Print Rx 🖨️
@@ -213,12 +282,12 @@
     </section>
   </main>
 
-  <!-- Printable A4 Prescription Container -->
+  <!-- Printable A4 Prescription / Receipt Container -->
   <div id="print-area" class="hidden"></div>
 
   <!-- Patient Registration / Edit Modal -->
-  <div id="patient-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50 no-print">
-    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6">
+  <div id="patient-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50 no-print overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 my-8">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
         <h3 id="modal-title" class="font-bold text-lg text-slate-800">Register New Patient</h3>
         <button onclick="closePatientModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
@@ -236,14 +305,14 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Mobile Number (for WhatsApp)</label>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Mobile (WhatsApp)</label>
             <input type="tel" id="f-phone" placeholder="98XXXXXXXX" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">Blood Group</label>
-            <select id="f-blood" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2">
+            <select id="f-blood" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-2">
               <option value="">Unknown</option>
               <option>A+</option><option>A-</option>
               <option>B+</option><option>B-</option>
@@ -251,22 +320,48 @@
               <option>AB+</option><option>AB-</option>
             </select>
           </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Case Category</label>
+            <select id="f-tag" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-2">
+              <option value="ANC (Pregnancy)">ANC (Pregnancy)</option>
+              <option value="High-Risk ANC">High-Risk ANC</option>
+              <option value="PCOS / Endocrine">PCOS / Endocrine</option>
+              <option value="Infertility">Infertility</option>
+              <option value="AUB / Fibroid">AUB / Fibroid</option>
+              <option value="General Gynec">General Gynec</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">LMP Date</label>
+            <input type="date" id="f-lmp" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-2" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Cycle (Days)</label>
+            <input type="number" id="f-cycle" value="28" min="20" max="45" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-2" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">USG-Corrected EDD</label>
+            <input type="date" id="f-usg-edd" title="Optional: Overrides LMP EDD if dating scan differs" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-2" />
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">LMP (Last Menstrual Period)</label>
-            <input type="date" id="f-lmp" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
-          </div>
-          <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">Obstetric Score (G P L A)</label>
             <input type="text" id="f-gpla" placeholder="G2 P1 L1 A0" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Menstrual / Pap Smear</label>
+            <input type="text" id="f-menstrual" placeholder="Regular 4/28d | Pap: Normal" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Allergies / Past Medical History</label>
-          <input type="text" id="f-history" placeholder="e.g., Hypothyroid on Thyroxine 50mcg, No known drug allergies" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="block text-xs font-medium text-slate-600 mb-1">Allergies / Past Medical & Surgical History</label>
+          <input type="text" id="f-history" placeholder="e.g., Prev 1 LSCS, Hypothyroid on 50mcg, Rh Negative" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
         </div>
 
         <div class="flex justify-end gap-2 pt-3 border-t">
@@ -306,10 +401,39 @@
   </div>
 
   <script>
-    // State & Storage Keys
+    // Storage Keys
     const STORAGE_KEY = 'obgyn_clinic_patients_v1';
     const SETTINGS_KEY = 'obgyn_clinic_settings_v1';
+    const PROTOCOLS_KEY = 'obgyn_clinic_protocols_v1';
     const APP_SHARE_URL = 'https://meditruepharma-ux.github.io/Clinic-Manager/';
+
+    const DEFAULT_PROTOCOLS = [
+      {
+        id: 'anc1',
+        name: 'Early ANC Kit',
+        meds: [
+          { name: 'Tab. L-Methylfolate + P5P + Mecobalamin', dose: '1-0-0', timing: 'After breakfast', days: '30 days' },
+          { name: 'Tab. Doxylamine + Pyridoxine (if nausea)', dose: '0-0-1', timing: 'At bedtime SOS', days: '15 days' }
+        ]
+      },
+      {
+        id: 'anc2',
+        name: '2nd Trim (Fe+Ca+DHA)',
+        meds: [
+          { name: 'Cap. Liposomal Iron + Folic Acid + B12', dose: '1-0-0', timing: 'After lunch', days: '30 days' },
+          { name: 'Tab. Calcium + Vitamin D3', dose: '0-0-1', timing: 'After dinner (2h gap from Iron)', days: '30 days' },
+          { name: 'Cap. DHA 200mg + Choline', dose: '0-1-0', timing: 'After meals', days: '30 days' }
+        ]
+      },
+      {
+        id: 'pcos',
+        name: 'PCOS / Cycle Reg',
+        meds: [
+          { name: 'Tab. Myo-Inositol + D-Chiro-Inositol + Folate', dose: '1-0-1', timing: 'Before meals', days: '30 days' },
+          { name: 'Cap. Vitamin D3 60,000 IU', dose: '1-0-0', timing: 'Once a week with milk', days: '8 weeks' }
+        ]
+      }
+    ];
 
     let patients = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
     let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || JSON.stringify({
@@ -317,21 +441,29 @@
       doctor: "Dr. A. Sharma, MBBS, MS (OBGY)",
       address: "Reg. No: MMC-12345 | Pune, Maharashtra"
     }));
+    let customProtocols = JSON.parse(localStorage.getItem(PROTOCOLS_KEY) || '[]');
     let activePatientId = null;
+    let currentFilter = 'ALL';
 
-    // Share App to Doctor via WhatsApp
-    function shareAppOnWhatsApp() {
-      const msg =
-        `*Free OB/GYN Clinic & ANC Manager (Zero Subscription)*\n\n` +
-        `Doctor, try this lightweight, browser-based OB/GYN patient & prescription manager designed for small clinic setups:\n` +
-        `👉 ${APP_SHARE_URL}\n\n` +
-        `✅ *100% Data Privacy:* Patient records stay strictly on your own clinic PC/tablet—nothing is uploaded to any cloud server.\n` +
-        `✅ *OB/GYN Built-in:* Auto-calculates EDD & Gestational Age from LMP, tracks G_P_L_A_, flags trimester scans (NT, Anomaly, OGTT), sends WhatsApp follow-ups, and prints A4 prescriptions.\n` +
-        `✅ *Free Forever:* Tap *Clinic Setup* once to add your clinic name & registration number.`;
-      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    // IST-Safe Local Date Helpers (Zero UTC Drift)
+    function parseLocalYMD(ymd) {
+      if (!ymd) return null;
+      const parts = ymd.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0, 0);
     }
 
-    // Formatting Helpers (DD/MM/YYYY)
+    function toLocalYMD(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function todayLocalYMD() {
+      return toLocalYMD(new Date());
+    }
+
     function formatDateIN(isoDate) {
       if (!isoDate) return '-';
       const parts = isoDate.split('-');
@@ -339,41 +471,91 @@
       return `${parts[2]}/${parts[1]}/${parts[0]}`;
     }
 
-    function calculateObstetrics(lmpStr) {
-      if (!lmpStr) return { edd: '-', ga: '-', weeks: null };
-      const lmp = new Date(lmpStr + 'T00:00:00');
-      if (isNaN(lmp)) return { edd: '-', ga: '-', weeks: null };
+    // 100% Accurate Obstetric Calculation (LMP + Cycle Adjustment OR USG-Corrected EDD)
+    function calculateObstetrics(patient, referenceDateStr = null) {
+      const lmpDate = parseLocalYMD(patient.lmp);
+      const usgEddDate = parseLocalYMD(patient.usgEdd);
+      const cycleDays = parseInt(patient.cycle || '28', 10) || 28;
+      const cycleOffset = cycleDays - 28;
 
-      // Naegele's Rule: LMP + 280 days
-      const eddDate = new Date(lmp);
-      eddDate.setDate(eddDate.getDate() + 280);
-      const eddISO = eddDate.toISOString().split('T')[0];
-
-      // Gestational Age from today
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const diffDays = Math.floor((today - lmp) / (1000 * 60 * 60 * 24));
-      if (diffDays < 0 || diffDays > 315) {
-        return { edd: formatDateIN(eddISO), ga: 'Check LMP', weeks: null };
+      if (!lmpDate && !usgEddDate) {
+        return { edd: '-', ga: '-', weeks: null, source: '' };
       }
+
+      let effectiveEddDate = null;
+      let source = 'LMP';
+
+      if (usgEddDate) {
+        effectiveEddDate = usgEddDate;
+        source = 'USG-Corrected';
+      } else {
+        effectiveEddDate = new Date(lmpDate);
+        effectiveEddDate.setDate(effectiveEddDate.getDate() + 280 + cycleOffset);
+        source = cycleOffset !== 0 ? `LMP (${cycleDays}d cycle)` : 'LMP';
+      }
+
+      // Effective LMP for GA calculation is exactly 280 days prior to Effective EDD
+      const effectiveStart = new Date(effectiveEddDate);
+      effectiveStart.setDate(effectiveStart.getDate() - 280);
+
+      const refDate = referenceDateStr ? parseLocalYMD(referenceDateStr) : new Date();
+      refDate.setHours(12, 0, 0, 0);
+
+      const diffMs = refDate.getTime() - effectiveStart.getTime();
+      const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0 || diffDays > 315) {
+        return { edd: formatDateIN(toLocalYMD(effectiveEddDate)), ga: 'Check Dates', weeks: null, source };
+      }
+
       const weeks = Math.floor(diffDays / 7);
       const days = diffDays % 7;
       return {
-        edd: formatDateIN(eddISO),
+        edd: formatDateIN(toLocalYMD(effectiveEddDate)),
         ga: `${weeks}w ${days}d`,
-        weeks
+        weeks,
+        source
       };
     }
 
     function getTrimesterMilestone(weeks) {
       if (weeks === null) return null;
-      if (weeks >= 6 && weeks <= 9) return "6–9 Weeks: Schedule Dating & Viability Scan + Baseline ANC Blood Panel.";
-      if (weeks >= 11 && weeks <= 13) return "11–13+6 Weeks: Due for NT/NB Scan & Dual Marker Screening.";
-      if (weeks >= 18 && weeks <= 21) return "18–21 Weeks: Due for TIFFA / Targeted Anomaly Scan.";
-      if (weeks >= 24 && weeks <= 28) return "24–28 Weeks: Due for 75g OGTT (GDM Screening), CBC & Tdap Vaccine.";
-      if (weeks >= 32 && weeks <= 36) return "32–36 Weeks: Growth / Doppler Scan & Birth Preparedness Counseling.";
-      if (weeks >= 37) return "Term Pregnancy (37+ Weeks): Weekly ANC checkup, NST & Fetal Movement tracking.";
+      if (weeks >= 6 && weeks <= 9) return "6–9 Weeks: Dating & Viability Scan + Baseline ANC Panel (CBC, Blood Group, TSH, HIV, HBsAg, VDRL, Urine).";
+      if (weeks >= 11 && weeks <= 13) return "11–13+6 Weeks: Due for NT/NB Scan & Dual Marker (First Trimester Screening).";
+      if (weeks >= 18 && weeks <= 21) return "18–21 Weeks: Due for TIFFA / Targeted Anomaly Scan + Cervical Length.";
+      if (weeks >= 24 && weeks <= 28) return "24–28 Weeks: Due for 75g OGTT (DIPSI/GDM), Repeat Hb, Tdap Vaccine & Anti-D (if Rh Negative).";
+      if (weeks >= 32 && weeks <= 36) return "32–36 Weeks: Fetal Growth / Doppler Scan & Birth Preparedness Counseling.";
+      if (weeks >= 37) return "Term Pregnancy (37+ Weeks): Weekly ANC checkup, NST & Daily Fetal Movement Count (DFMC).";
       return null;
+    }
+
+    // Today's OPD & Collection Summary
+    function updateTodayStats() {
+      const today = todayLocalYMD();
+      let visitCount = 0;
+      let totalFees = 0;
+      patients.forEach(p => {
+        (p.visits || []).forEach(v => {
+          if (v.date === today) {
+            visitCount++;
+            totalFees += Number(v.fee || 0);
+          }
+        });
+      });
+      document.getElementById('today-visits-badge').textContent = visitCount;
+      document.getElementById('today-collection-badge').textContent = totalFees.toLocaleString('en-IN');
+    }
+
+    // Share App via WhatsApp
+    function shareAppOnWhatsApp() {
+      const msg =
+        `*Free OB/GYN Clinic & ANC Manager (Zero Subscription)*\n\n` +
+        `Doctor, try this lightweight OB/GYN patient & prescription manager built for small clinic setups:\n` +
+        `👉 ${APP_SHARE_URL}\n\n` +
+        `✅ *100% Data Privacy:* Patient records stay strictly on your own clinic PC/tablet—nothing is uploaded to any cloud server.\n` +
+        `✅ *OB/GYN Built-in:* Auto-calculates LMP & USG-Corrected EDD, ANC Vitals/Lab Flowsheets, Custom Favorite Rx Kits, Fee Receipts, and 1-Click WhatsApp Follow-ups.\n` +
+        `✅ *Free Forever:* Tap *Clinic Setup* once to add your clinic header.`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
     // Settings Management
@@ -407,20 +589,36 @@
       closeSettings();
     }
 
-    // Patient CRUD
+    // Patient List & Filtering
+    function setFilter(tag) {
+      currentFilter = tag;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        btn.className = 'filter-pill px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-600';
+      });
+      document.getElementById('filter-' + tag).className = 'filter-pill px-2.5 py-1 rounded-full font-semibold bg-teal-600 text-white';
+      renderPatientList();
+    }
+
     function persistPatients() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(patients));
       renderPatientList();
+      updateTodayStats();
     }
 
     function renderPatientList() {
       const q = document.getElementById('search-input').value.toLowerCase();
       const list = document.getElementById('patient-list');
-      const filtered = patients.filter(p =>
-        p.name.toLowerCase().includes(q) ||
-        (p.phone && p.phone.includes(q)) ||
-        p.id.toLowerCase().includes(q)
-      );
+      const filtered = patients.filter(p => {
+        const matchesText =
+          p.name.toLowerCase().includes(q) ||
+          (p.phone && p.phone.includes(q)) ||
+          p.id.toLowerCase().includes(q) ||
+          (p.tag && p.tag.toLowerCase().includes(q));
+        if (!matchesText) return false;
+        if (currentFilter === 'ANC') return (p.tag || '').includes('ANC') || Boolean(p.lmp || p.usgEdd);
+        if (currentFilter === 'GYNEC') return !(p.tag || '').includes('ANC') && !p.lmp && !p.usgEdd;
+        return true;
+      });
 
       document.getElementById('patient-count').textContent = patients.length;
       list.innerHTML = '';
@@ -431,7 +629,7 @@
       }
 
       filtered.forEach(p => {
-        const ob = calculateObstetrics(p.lmp);
+        const ob = calculateObstetrics(p);
         const isActive = p.id === activePatientId;
         const div = document.createElement('div');
         div.onclick = () => selectPatient(p.id);
@@ -439,14 +637,17 @@
           isActive ? 'bg-teal-50 border-teal-500 shadow-sm' : 'bg-white border-slate-200 hover:border-teal-300'
         }`;
         div.innerHTML = `
-          <div class="flex justify-between items-start">
+          <div class="flex justify-between items-start gap-2">
             <div>
               <p class="font-semibold text-sm text-slate-800">${p.name}</p>
               <p class="text-xs text-slate-500">${p.age} Yrs ${p.phone ? '• ' + p.phone : ''}</p>
             </div>
-            ${ob.weeks !== null ? `<span class="text-[11px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">${ob.ga}</span>` : ''}
+            ${ob.weeks !== null ? `<span class="text-[11px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded shrink-0">${ob.ga}</span>` : ''}
           </div>
-          ${p.gpla ? `<p class="text-[11px] text-teal-700 font-medium mt-1">${p.gpla}</p>` : ''}
+          <div class="flex flex-wrap items-center gap-2 mt-1.5">
+            ${p.tag ? `<span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-medium">${p.tag}</span>` : ''}
+            ${p.gpla ? `<span class="text-[11px] text-teal-700 font-semibold">${p.gpla}</span>` : ''}
+          </div>
         `;
         list.appendChild(div);
       });
@@ -456,6 +657,7 @@
       document.getElementById('modal-title').textContent = 'Register New Patient';
       document.getElementById('patient-form').reset();
       document.getElementById('f-id').value = '';
+      document.getElementById('f-cycle').value = '28';
       document.getElementById('patient-modal').classList.remove('hidden');
       document.getElementById('patient-modal').classList.add('flex');
     }
@@ -469,8 +671,12 @@
       document.getElementById('f-age').value = p.age;
       document.getElementById('f-phone').value = p.phone || '';
       document.getElementById('f-blood').value = p.blood || '';
+      document.getElementById('f-tag').value = p.tag || 'ANC (Pregnancy)';
       document.getElementById('f-lmp').value = p.lmp || '';
+      document.getElementById('f-cycle').value = p.cycle || '28';
+      document.getElementById('f-usg-edd').value = p.usgEdd || '';
       document.getElementById('f-gpla').value = p.gpla || '';
+      document.getElementById('f-menstrual').value = p.menstrual || '';
       document.getElementById('f-history').value = p.history || '';
       document.getElementById('patient-modal').classList.remove('hidden');
       document.getElementById('patient-modal').classList.add('flex');
@@ -489,8 +695,12 @@
         age: document.getElementById('f-age').value,
         phone: document.getElementById('f-phone').value.trim(),
         blood: document.getElementById('f-blood').value,
+        tag: document.getElementById('f-tag').value,
         lmp: document.getElementById('f-lmp').value,
+        cycle: document.getElementById('f-cycle').value || '28',
+        usgEdd: document.getElementById('f-usg-edd').value,
         gpla: document.getElementById('f-gpla').value.trim(),
+        menstrual: document.getElementById('f-menstrual').value.trim(),
         history: document.getElementById('f-history').value.trim()
       };
 
@@ -532,6 +742,7 @@
       document.getElementById('patient-workspace').classList.remove('hidden');
 
       document.getElementById('pt-name').textContent = p.name;
+
       const bloodEl = document.getElementById('pt-blood');
       if (p.blood) {
         bloodEl.textContent = p.blood;
@@ -540,12 +751,24 @@
         bloodEl.classList.add('hidden');
       }
 
+      const tagEl = document.getElementById('pt-tag-badge');
+      if (p.tag) {
+        tagEl.textContent = p.tag;
+        tagEl.classList.remove('hidden');
+      } else {
+        tagEl.classList.add('hidden');
+      }
+
       document.getElementById('pt-meta').textContent =
         `ID: ${p.id} • Age: ${p.age} Yrs ${p.phone ? '• Ph: ' + p.phone : ''} ${p.history ? '• History: ' + p.history : ''}`;
 
-      const ob = calculateObstetrics(p.lmp);
+      const gynecEl = document.getElementById('pt-gynec-meta');
+      gynecEl.textContent = p.menstrual ? `Menstrual / Screening: ${p.menstrual}` : '';
+
+      const ob = calculateObstetrics(p);
       document.getElementById('pt-gpla').textContent = p.gpla || 'Not specified';
-      document.getElementById('pt-lmp').textContent = formatDateIN(p.lmp);
+      document.getElementById('pt-lmp').textContent = p.lmp ? `${formatDateIN(p.lmp)} (${p.cycle || 28}d)` : '-';
+      document.getElementById('pt-edd-label').textContent = ob.source ? `EDD (${ob.source})` : 'Est. Due Date (EDD)';
       document.getElementById('pt-edd').textContent = ob.edd;
       document.getElementById('pt-ga').textContent = ob.ga;
 
@@ -558,11 +781,108 @@
         mBox.classList.add('hidden');
       }
 
+      renderFlowsheet(p);
       resetVisitForm();
       renderVisitHistory(p);
     }
 
-    // Medicine Rows & Clinical Protocols
+    // ANC Vitals & Lab Trend Flowsheet
+    function renderFlowsheet(p) {
+      const card = document.getElementById('flowsheet-card');
+      const body = document.getElementById('flowsheet-body');
+      const trackedVisits = (p.visits || []).filter(v => v.wt || v.bp || v.hb || v.tsh || v.sugar || v.fhr);
+
+      if (trackedVisits.length === 0) {
+        card.classList.add('hidden');
+        return;
+      }
+
+      card.classList.remove('hidden');
+      body.innerHTML = '';
+
+      // Show chronological oldest -> newest for clinical trend reading
+      [...trackedVisits].reverse().forEach(v => {
+        const bpHigh = isHighBP(v.bp);
+        const hbLow = isLowHb(v.hb);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2 px-2.5 font-medium text-slate-800">${formatDateIN(v.date)}</td>
+          <td class="py-2 px-2 text-indigo-700 font-semibold">${v.gaAtVisit || '-'}</td>
+          <td class="py-2 px-2">${v.wt ? v.wt + ' kg' : '-'}</td>
+          <td class="py-2 px-2 ${bpHigh ? 'text-rose-600 font-bold bg-rose-50 rounded' : ''}">${v.bp || '-'}</td>
+          <td class="py-2 px-2 ${hbLow ? 'text-amber-700 font-bold bg-amber-50 rounded' : ''}">${v.hb ? v.hb + ' g/dL' : '-'}</td>
+          <td class="py-2 px-2">${[v.tsh ? 'TSH: ' + v.tsh : '', v.sugar ? 'OGTT: ' + v.sugar : ''].filter(Boolean).join(' | ') || '-'}</td>
+          <td class="py-2 px-2">${v.fhr || '-'}</td>
+        `;
+        body.appendChild(tr);
+      });
+    }
+
+    function isHighBP(bpStr) {
+      if (!bpStr || !bpStr.includes('/')) return false;
+      const [sys, dia] = bpStr.split('/').map(n => parseInt(n.trim(), 10));
+      return (sys >= 140 || dia >= 90);
+    }
+
+    function isLowHb(hbStr) {
+      if (!hbStr) return false;
+      const val = parseFloat(hbStr);
+      return !isNaN(val) && val < 11.0;
+    }
+
+    // Protocols & Custom Favorite Rx Templates
+    function renderProtocolButtons() {
+      const container = document.getElementById('protocol-buttons');
+      container.innerHTML = '';
+
+      DEFAULT_PROTOCOLS.forEach(kit => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => applyProtocol(kit);
+        btn.className = 'text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-md font-medium';
+        btn.textContent = `+ ${kit.name}`;
+        container.appendChild(btn);
+      });
+
+      customProtocols.forEach((kit, idx) => {
+        const wrap = document.createElement('span');
+        wrap.className = 'inline-flex items-center bg-amber-50 border border-amber-200 rounded-md overflow-hidden';
+        wrap.innerHTML = `
+          <button type="button" class="text-xs text-amber-800 hover:bg-amber-100 px-2 py-1 font-medium">★ ${kit.name}</button>
+          <button type="button" title="Remove kit" class="text-xs text-amber-600 hover:text-rose-600 px-1.5 py-1 border-l border-amber-200">&times;</button>
+        `;
+        wrap.children[0].onclick = () => applyProtocol(kit);
+        wrap.children[1].onclick = () => deleteCustomProtocol(idx);
+        container.appendChild(wrap);
+      });
+    }
+
+    function applyProtocol(kit) {
+      document.getElementById('med-rows').innerHTML = '';
+      kit.meds.forEach(m => addMedRow(m.name, m.dose, m.timing, m.days));
+    }
+
+    function saveCurrentAsProtocol() {
+      const meds = collectMedRows();
+      if (meds.length === 0) {
+        alert('Add at least one medicine first before saving a favorite kit.');
+        return;
+      }
+      const name = prompt('Enter a short name for this Rx Kit (e.g., "My 1st Trim Kit" or "PCOS Protocol"):');
+      if (!name || !name.trim()) return;
+      customProtocols.push({ id: 'custom-' + Date.now(), name: name.trim(), meds });
+      localStorage.setItem(PROTOCOLS_KEY, JSON.stringify(customProtocols));
+      renderProtocolButtons();
+    }
+
+    function deleteCustomProtocol(idx) {
+      if (!confirm('Remove this saved Rx kit?')) return;
+      customProtocols.splice(idx, 1);
+      localStorage.setItem(PROTOCOLS_KEY, JSON.stringify(customProtocols));
+      renderProtocolButtons();
+    }
+
+    // Medicine Rows
     function addMedRow(name = '', dose = '1-0-1', timing = 'After meals', days = '30 days') {
       const container = document.getElementById('med-rows');
       const row = document.createElement('div');
@@ -577,35 +897,7 @@
       container.appendChild(row);
     }
 
-    function applyProtocol(type) {
-      document.getElementById('med-rows').innerHTML = '';
-      if (type === 'anc1') {
-        addMedRow('Tab. L-Methylfolate + P5P + Mecobalamin', '1-0-0', 'After breakfast', '30 days');
-        addMedRow('Tab. Doxylamine + Pyridoxine (if nausea)', '0-0-1', 'At bedtime SOS', '15 days');
-      } else if (type === 'anc2') {
-        addMedRow('Cap. Liposomal Iron + Folic Acid + B12', '1-0-0', 'After lunch', '30 days');
-        addMedRow('Tab. Calcium + Vitamin D3', '0-0-1', 'After dinner (2h gap from Iron)', '30 days');
-        addMedRow('Cap. DHA 200mg + Choline', '0-1-0', 'After meals', '30 days');
-      } else if (type === 'pcos') {
-        addMedRow('Tab. Myo-Inositol + D-Chiro-Inositol + Folate', '1-0-1', 'Before meals', '30 days');
-        addMedRow('Cap. Vitamin D3 60,000 IU', '1-0-0', 'Once a week with milk', '8 weeks');
-      }
-    }
-
-    function resetVisitForm() {
-      document.getElementById('v-bp').value = '';
-      document.getElementById('v-wt').value = '';
-      document.getElementById('v-fhr').value = '';
-      document.getElementById('v-next').value = '';
-      document.getElementById('v-notes').value = '';
-      document.getElementById('med-rows').innerHTML = '';
-      addMedRow();
-    }
-
-    function saveVisit(action) {
-      const p = patients.find(x => x.id === activePatientId);
-      if (!p) return;
-
+    function collectMedRows() {
       const meds = [];
       document.querySelectorAll('.med-row').forEach(row => {
         const name = row.querySelector('.med-name').value.trim();
@@ -618,23 +910,50 @@
           });
         }
       });
+      return meds;
+    }
 
-      const ob = calculateObstetrics(p.lmp);
+    function resetVisitForm() {
+      document.getElementById('v-bp').value = '';
+      document.getElementById('v-wt').value = '';
+      document.getElementById('v-fhr').value = '';
+      document.getElementById('v-next').value = '';
+      document.getElementById('v-hb').value = '';
+      document.getElementById('v-tsh').value = '';
+      document.getElementById('v-sugar').value = '';
+      document.getElementById('v-fee').value = '';
+      document.getElementById('v-notes').value = '';
+      document.getElementById('med-rows').innerHTML = '';
+      addMedRow();
+    }
+
+    function saveVisit(action) {
+      const p = patients.find(x => x.id === activePatientId);
+      if (!p) return;
+
+      const todayStr = todayLocalYMD();
+      const ob = calculateObstetrics(p, todayStr);
       const visit = {
         id: 'V-' + Date.now(),
-        date: new Date().toISOString().split('T')[0],
+        date: todayStr,
         type: document.getElementById('v-type').value,
         gaAtVisit: ob.ga,
         bp: document.getElementById('v-bp').value.trim(),
         wt: document.getElementById('v-wt').value.trim(),
         fhr: document.getElementById('v-fhr').value.trim(),
+        hb: document.getElementById('v-hb').value.trim(),
+        tsh: document.getElementById('v-tsh').value.trim(),
+        sugar: document.getElementById('v-sugar').value.trim(),
+        fee: document.getElementById('v-fee').value.trim(),
+        payMode: document.getElementById('v-paymode').value,
         nextVisit: document.getElementById('v-next').value,
         notes: document.getElementById('v-notes').value.trim(),
-        meds
+        meds: collectMedRows()
       };
 
       p.visits.unshift(visit);
       persistPatients();
+      renderFlowsheet(p);
       renderVisitHistory(p);
       resetVisitForm();
 
@@ -664,24 +983,31 @@
 
         card.innerHTML = `
           <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-2 mb-2">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span class="font-bold text-sm text-slate-800">${formatDateIN(v.date)}</span>
               <span class="text-xs bg-teal-100 text-teal-800 px-2 py-0.5 rounded font-medium">${v.type}</span>
               ${v.gaAtVisit && v.gaAtVisit !== '-' ? `<span class="text-xs text-indigo-700 font-semibold">(${v.gaAtVisit})</span>` : ''}
+              ${v.fee ? `<span class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold">₹${v.fee} (${v.payMode || 'Cash'})</span>` : ''}
             </div>
-            <div class="flex gap-1.5">
+            <div class="flex flex-wrap gap-1.5">
               <button onclick='whatsappSavedVisit("${p.id}", "${v.id}")' class="text-xs bg-green-50 border border-green-300 text-green-700 hover:bg-green-100 px-2.5 py-1 rounded font-medium">
                 💬 WhatsApp
               </button>
+              <button onclick='printSavedReceipt("${p.id}", "${v.id}")' class="text-xs bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100 px-2.5 py-1 rounded font-medium">
+                🧾 Receipt
+              </button>
               <button onclick='printSavedVisit("${p.id}", "${v.id}")' class="text-xs bg-white border border-slate-300 hover:bg-slate-100 px-2.5 py-1 rounded font-medium">
-                🖨️ Reprint Rx
+                🖨️ Rx
               </button>
             </div>
           </div>
-          <div class="flex flex-wrap gap-4 text-xs text-slate-600 mb-2">
+          <div class="flex flex-wrap gap-3 text-xs text-slate-600 mb-2">
             ${v.bp ? `<span><strong>BP:</strong> ${v.bp}</span>` : ''}
             ${v.wt ? `<span><strong>Wt:</strong> ${v.wt} kg</span>` : ''}
-            ${v.fhr ? `<span><strong>FHR/Exam:</strong> ${v.fhr}</span>` : ''}
+            ${v.fhr ? `<span><strong>FH/FHR:</strong> ${v.fhr}</span>` : ''}
+            ${v.hb ? `<span><strong>Hb:</strong> ${v.hb} g/dL</span>` : ''}
+            ${v.tsh ? `<span><strong>TSH:</strong> ${v.tsh}</span>` : ''}
+            ${v.sugar ? `<span><strong>OGTT:</strong> ${v.sugar}</span>` : ''}
             ${v.nextVisit ? `<span><strong>Follow-up:</strong> ${formatDateIN(v.nextVisit)}</span>` : ''}
           </div>
           ${v.notes ? `<p class="text-xs text-slate-700 mb-2"><strong>Notes:</strong> ${v.notes}</p>` : ''}
@@ -691,6 +1017,7 @@
       });
     }
 
+    // WhatsApp Patient Summary
     function whatsappSavedVisit(ptId, visitId) {
       const p = patients.find(x => x.id === ptId);
       if (!p) return;
@@ -699,7 +1026,7 @@
     }
 
     function sendWhatsAppVisit(p, v) {
-      const ob = calculateObstetrics(p.lmp);
+      const ob = calculateObstetrics(p);
       let cleanPhone = (p.phone || '').replace(/\D/g, '');
       if (cleanPhone.length === 10) cleanPhone = '91' + cleanPhone;
 
@@ -724,6 +1051,7 @@
       window.open(waUrl, '_blank');
     }
 
+    // Print A4 Prescription
     function printSavedVisit(ptId, visitId) {
       const p = patients.find(x => x.id === ptId);
       if (!p) return;
@@ -732,7 +1060,7 @@
     }
 
     function printPrescription(p, v) {
-      const ob = calculateObstetrics(p.lmp);
+      const ob = calculateObstetrics(p);
       const printArea = document.getElementById('print-area');
       const medsTable = v.meds.map((m, i) => `
         <tr class="border-b border-slate-200">
@@ -761,13 +1089,16 @@
             <div><strong>Patient:</strong> ${p.name} (${p.age} Yrs) ${p.blood ? '| Blood: ' + p.blood : ''}</div>
             <div><strong>Phone:</strong> ${p.phone || '-'}</div>
             <div><strong>Obstetric:</strong> ${p.gpla || '-'} | <strong>LMP:</strong> ${formatDateIN(p.lmp)}</div>
-            <div><strong>EDD:</strong> ${ob.edd} | <strong>GA:</strong> ${v.gaAtVisit}</div>
+            <div><strong>EDD (${ob.source || 'Est'}):</strong> ${ob.edd} | <strong>GA:</strong> ${v.gaAtVisit}</div>
           </div>
 
-          <div class="flex gap-6 text-xs border-b border-slate-200 pb-2 mb-4">
+          <div class="flex flex-wrap gap-5 text-xs border-b border-slate-200 pb-2 mb-4">
             <span><strong>BP:</strong> ${v.bp || '-'} mmHg</span>
             <span><strong>Weight:</strong> ${v.wt || '-'} kg</span>
-            <span><strong>FHR / Exam:</strong> ${v.fhr || '-'}</span>
+            <span><strong>FH / FHR:</strong> ${v.fhr || '-'}</span>
+            ${v.hb ? `<span><strong>Hb:</strong> ${v.hb} g/dL</span>` : ''}
+            ${v.tsh ? `<span><strong>TSH:</strong> ${v.tsh}</span>` : ''}
+            ${v.sugar ? `<span><strong>OGTT:</strong> ${v.sugar}</span>` : ''}
           </div>
 
           ${v.notes ? `<div class="mb-4 text-xs"><strong class="uppercase text-slate-600">Clinical Notes & Advice:</strong><p class="mt-1 text-sm">${v.notes}</p></div>` : ''}
@@ -802,14 +1133,65 @@
       printArea.classList.add('hidden');
     }
 
-    // Backup & Restore
+    // Print OPD Fee Receipt
+    function printSavedReceipt(ptId, visitId) {
+      const p = patients.find(x => x.id === ptId);
+      if (!p) return;
+      const v = p.visits.find(x => x.id === visitId);
+      if (!v) return;
+
+      const feeAmt = v.fee ? `₹${Number(v.fee).toLocaleString('en-IN')}` : '₹0 (Complimentary)';
+      const printArea = document.getElementById('print-area');
+      printArea.innerHTML = `
+        <div class="max-w-xl mx-auto border-2 border-slate-800 rounded-xl p-6 text-slate-900">
+          <div class="border-b border-slate-300 pb-3 mb-4 flex justify-between items-start">
+            <div>
+              <h1 class="text-xl font-bold text-teal-800">${settings.clinic}</h1>
+              <p class="text-xs font-semibold text-slate-700">${settings.doctor}</p>
+              <p class="text-[11px] text-slate-500">${settings.address}</p>
+            </div>
+            <div class="text-right text-xs">
+              <span class="bg-slate-800 text-white px-2 py-0.5 rounded font-bold uppercase text-[10px]">OPD Receipt</span>
+              <p class="mt-1"><strong>Date:</strong> ${formatDateIN(v.date)}</p>
+              <p><strong>Receipt #:</strong> ${v.id.slice(-6)}</p>
+            </div>
+          </div>
+
+          <div class="text-xs space-y-1.5 mb-5">
+            <p><strong>Received with thanks from:</strong> ${p.name} (ID: ${p.id}, Age: ${p.age} Yrs)</p>
+            <p><strong>Consultation / Service Type:</strong> ${v.type}</p>
+            <p><strong>Payment Mode:</strong> ${v.payMode || 'Cash'}</p>
+          </div>
+
+          <div class="bg-slate-100 p-3 rounded-lg flex justify-between items-center font-bold text-sm mb-8">
+            <span>Total Amount Paid</span>
+            <span>${feeAmt}</span>
+          </div>
+
+          <div class="flex justify-between items-end text-xs">
+            <span class="text-slate-400">Computer-generated clinic receipt</span>
+            <div class="border-t border-slate-400 w-40 pt-1 text-center font-semibold">Authorized Signatory</div>
+          </div>
+        </div>
+      `;
+      printArea.classList.remove('hidden');
+      window.print();
+      printArea.classList.add('hidden');
+    }
+
+    // Backup & Restore (Includes Custom Protocols)
     function exportBackup() {
-      const payload = { exportedAt: new Date().toISOString(), settings, patients };
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        settings,
+        customProtocols,
+        patients
+      };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `obgyn-clinic-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `obgyn-clinic-backup-${todayLocalYMD()}.json`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -828,6 +1210,11 @@
               localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
               applyHeaderSettings();
             }
+            if (Array.isArray(data.customProtocols)) {
+              customProtocols = data.customProtocols;
+              localStorage.setItem(PROTOCOLS_KEY, JSON.stringify(customProtocols));
+              renderProtocolButtons();
+            }
             persistPatients();
             alert('Backup restored successfully!');
           } else {
@@ -840,9 +1227,11 @@
       reader.readAsText(file);
     }
 
-    // Initialize
+    // Initialize App
     applyHeaderSettings();
+    renderProtocolButtons();
     renderPatientList();
+    updateTodayStats();
   </script>
 </body>
 </html>
