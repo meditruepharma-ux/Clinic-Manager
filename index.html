@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OB/GYN Clinic Manager v2.1 — Personalized Clinic Portal</title>
+  <title>OB/GYN Clinic Manager v2.2 — Personalized Clinical EHR</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @media print {
@@ -37,9 +37,9 @@
 
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 my-5 text-left text-xs text-slate-700 space-y-1.5">
         <p class="font-bold text-slate-800">Included in Your Personalized Setup:</p>
-        <p>✓ Pre-configured A4 Prescription & OPD Fee Receipt Header</p>
-        <p>✓ Automated LMP & USG-Corrected EDD + Trimester Alerts</p>
-        <p>✓ ANC Vitals/Lab Flowsheet & 1-Click WhatsApp Follow-ups</p>
+        <p>✓ Pre-configured A4 Prescription, Lab Requisition & Receipt Header</p>
+        <p>✓ Automated LMP & USG-Corrected EDD + High-Risk / Rh Alerts</p>
+        <p>✓ ANC Vitals, Weight Gain & Lab Flowsheet + Due Follow-up Queue</p>
         <p>✓ 100% Local Browser Privacy (Zero Cloud Storage)</p>
       </div>
 
@@ -97,11 +97,14 @@
           class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg mb-2 focus:outline-none focus:ring-2 focus:ring-teal-500"
         />
 
-        <!-- Quick Filter Pills -->
-        <div class="flex gap-1.5 mb-3 text-[11px] overflow-x-auto pb-1">
+        <!-- Quick Filter Pills (Including Due Follow-Ups Queue) -->
+        <div class="flex flex-wrap gap-1.5 mb-3 text-[11px]">
           <button onclick="setFilter('ALL')" id="filter-ALL" class="filter-pill px-2.5 py-1 rounded-full font-semibold bg-teal-600 text-white">All</button>
           <button onclick="setFilter('ANC')" id="filter-ANC" class="filter-pill px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-600">Pregnant (ANC)</button>
           <button onclick="setFilter('GYNEC')" id="filter-GYNEC" class="filter-pill px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-600">Gynec / PCOS</button>
+          <button onclick="setFilter('DUE')" id="filter-DUE" class="filter-pill px-2.5 py-1 rounded-full font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+            📅 Due Follow-Ups (<span id="due-count-badge">0</span>)
+          </button>
         </div>
 
         <div id="patient-list" class="space-y-2 max-h-[64vh] overflow-y-auto pr-1">
@@ -116,7 +119,7 @@
           <div class="text-4xl mb-3">🩺</div>
           <h3 class="text-lg font-bold text-slate-700">Select or Register a Patient</h3>
           <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">
-            100% local privacy. Supports LMP & USG-Corrected EDD, ANC Vitals/Lab Flowsheets, Custom Rx Templates, Fee Receipts, and WhatsApp Follow-Ups.
+            100% local privacy. Supports LMP & USG-Corrected EDD, High-Risk & Rh-Negative Alerts, ANC Weight Gain & Lab Flowsheets, Lab Requisitions, Custom Rx Kits, and WhatsApp Follow-Ups.
           </p>
           <button onclick="openNewPatientModal()" class="mt-4 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">
             + Register First Patient
@@ -143,6 +146,9 @@
               </div>
             </div>
 
+            <!-- Automatic High-Risk & Rh-Negative Alert Pills -->
+            <div id="high-risk-alerts" class="hidden mt-3 flex flex-wrap gap-1.5"></div>
+
             <!-- Obstetric & Gestational Tracker -->
             <div id="ob-banner" class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 bg-teal-50/70 border border-teal-100 rounded-xl p-3">
               <div>
@@ -163,6 +169,12 @@
               </div>
             </div>
 
+            <!-- Pre-Pregnancy BMI & Gestational Weight Gain Target Banner -->
+            <div id="bmi-banner" class="hidden mt-3 bg-sky-50 border border-sky-200 text-sky-900 text-xs px-3 py-2 rounded-lg flex flex-wrap items-center justify-between gap-2">
+              <span id="bmi-text" class="font-medium"></span>
+              <span id="wt-gain-status" class="font-bold"></span>
+            </div>
+
             <!-- Milestone Alert -->
             <div id="milestone-box" class="hidden mt-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs px-3 py-2 rounded-lg flex items-center gap-2">
               <span>🔔</span>
@@ -173,7 +185,7 @@
           <!-- ANC Vitals & Lab Flowsheet Grid -->
           <div id="flowsheet-card" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-5">
             <div class="flex items-center justify-between mb-3">
-              <h3 class="font-bold text-slate-800 text-base">📊 ANC Vitals & Lab Trend Flowsheet</h3>
+              <h3 class="font-bold text-slate-800 text-base">📊 ANC Vitals, Weight Gain & Lab Trend Flowsheet</h3>
               <span class="text-[11px] text-slate-400">Auto-populated from visits</span>
             </div>
             <div class="overflow-x-auto">
@@ -182,7 +194,7 @@
                   <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
                     <th class="py-2 px-2.5">Date</th>
                     <th class="py-2 px-2">GA</th>
-                    <th class="py-2 px-2">Wt (kg)</th>
+                    <th class="py-2 px-2">Wt (Gain)</th>
                     <th class="py-2 px-2">BP</th>
                     <th class="py-2 px-2">Hb (g/dL)</th>
                     <th class="py-2 px-2">TSH / OGTT</th>
@@ -229,8 +241,15 @@
                 <label class="block text-xs font-medium text-slate-600 mb-1">Fundal Ht / FHR</label>
                 <input type="text" id="v-fhr" placeholder="24w / 144 bpm" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
               </div>
-              <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">Next Visit</label>
+              <div class="col-span-2 sm:col-span-1">
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-xs font-medium text-slate-600">Next Visit</label>
+                  <div class="flex gap-1">
+                    <button type="button" onclick="setNextVisitDays(7)" class="text-[10px] bg-teal-50 text-teal-700 hover:bg-teal-100 px-1.5 py-0.5 rounded font-bold">+1w</button>
+                    <button type="button" onclick="setNextVisitDays(14)" class="text-[10px] bg-teal-50 text-teal-700 hover:bg-teal-100 px-1.5 py-0.5 rounded font-bold">+2w</button>
+                    <button type="button" onclick="setNextVisitDays(28)" class="text-[10px] bg-teal-50 text-teal-700 hover:bg-teal-100 px-1.5 py-0.5 rounded font-bold">+4w</button>
+                  </div>
+                </div>
                 <input type="date" id="v-next" class="w-full text-sm border border-slate-300 rounded-lg px-2 py-1.5" />
               </div>
             </div>
@@ -264,6 +283,22 @@
               </div>
             </div>
 
+            <!-- 1-Click Investigation & Ultrasound Order Builder -->
+            <div class="mb-4 bg-indigo-50/60 border border-indigo-200/80 rounded-xl p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <label class="text-xs font-bold uppercase tracking-wider text-indigo-900">🔬 Lab & Ultrasound Requisition (Optional)</label>
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" onclick="applyLabBundle('1st Trim ANC Profile: CBC, Blood Group & Rh, TSH, HbA1c, HIV, HBsAg, HCV, VDRL, Urine Routine & Microscopy')" class="text-[10px] bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-semibold">+ 1st Trim Labs</button>
+                  <button type="button" onclick="applyLabBundle('USG Obs: Early Pregnancy Dating, Cardiac Activity & Viability Scan')" class="text-[10px] bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-semibold">+ Dating Scan</button>
+                  <button type="button" onclick="applyLabBundle('USG 11-13+6 Wks: NT / NB Scan + Maternal Serum Dual Marker (PAPP-A + Free Beta-hCG)')" class="text-[10px] bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-semibold">+ NT/NB Scan</button>
+                  <button type="button" onclick="applyLabBundle('USG 18-20 Wks: TIFFA / Targeted Anomaly Scan with Cervical Length')" class="text-[10px] bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-semibold">+ TIFFA Scan</button>
+                  <button type="button" onclick="applyLabBundle('24-28 Wks Panel: 75g DIPSI OGTT (2-hr PG), Repeat CBC/Hb, Indirect Coombs Test (if Rh Neg)')" class="text-[10px] bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-semibold">+ 75g OGTT</button>
+                  <button type="button" onclick="applyLabBundle('PCOS / Endocrine Panel: Day 2/3 FSH, LH, Prolactin, TSH, Free Testosterone, AMH, Fasting Insulin & USG Pelvis')" class="text-[10px] bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-semibold">+ PCOS Panel</button>
+                </div>
+              </div>
+              <textarea id="v-labs" rows="2" placeholder="Selected lab tests & ultrasound scans (with clinical indication) will appear here and print on the Lab Requisition Slip..." class="w-full text-xs bg-white border border-indigo-200 rounded-lg px-2.5 py-1.5"></textarea>
+            </div>
+
             <!-- Clinical Notes -->
             <div class="mb-4">
               <label class="block text-xs font-medium text-slate-600 mb-1">Clinical Findings / Ultrasound / Advice</label>
@@ -271,7 +306,7 @@
             </div>
 
             <!-- Medicine Builder -->
-            <div class="mb-4">
+            <div class="mb-3">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Rx — Medicines</label>
                 <div class="flex items-center gap-3">
@@ -292,14 +327,30 @@
               </div>
             </div>
 
-            <div class="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-slate-100">
-              <button type="button" onclick="saveVisit('save')" class="bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg">
+            <!-- Bilingual ANC Diet & Iron-Calcium Gap Counseling Toggle -->
+            <div class="mb-4 bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-950 cursor-pointer">
+                <input type="checkbox" id="v-anc-counseling" class="rounded text-teal-600 w-4 h-4" />
+                <span>🥗 Include ANC Diet & Iron-Calcium 2-Hr Gap Advice on Rx & WhatsApp</span>
+              </label>
+              <select id="v-counseling-lang" class="text-xs bg-white border border-emerald-300 rounded-lg px-2 py-1 text-emerald-900 font-medium">
+                <option value="EN">English</option>
+                <option value="MR">मराठी (Marathi)</option>
+                <option value="BOTH">English + मराठी</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
+              <button type="button" onclick="saveVisit('save')" class="bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg">
                 Save Visit
               </button>
-              <button type="button" onclick="saveVisit('whatsapp')" class="bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg shadow-sm">
+              <button type="button" onclick="saveVisit('whatsapp')" class="bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg shadow-sm">
                 Save & WhatsApp 💬
               </button>
-              <button type="button" onclick="saveVisit('print')" class="bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg shadow-sm">
+              <button type="button" onclick="saveVisit('lab')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg shadow-sm">
+                Save & Print Lab Slip 🔬
+              </button>
+              <button type="button" onclick="saveVisit('print')" class="bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg shadow-sm">
                 Save & Print Rx 🖨️
               </button>
             </div>
@@ -317,7 +368,7 @@
     </main>
   </div>
 
-  <!-- Printable A4 Prescription / Receipt Container -->
+  <!-- Printable A4 Prescription / Lab Slip / Receipt Container -->
   <div id="print-area" class="hidden"></div>
 
   <!-- Patient Registration / Edit Modal -->
@@ -394,9 +445,21 @@
           </div>
         </div>
 
+        <!-- Optional Pre-Pregnancy Weight & Height for BMI Weight Gain Target -->
+        <div class="grid grid-cols-2 gap-3 bg-sky-50/70 p-2.5 rounded-xl border border-sky-200/80">
+          <div>
+            <label class="block text-[11px] font-semibold text-sky-900 mb-1">Pre-Pregnancy Wt (kg) <span class="font-normal text-slate-500">(Optional)</span></label>
+            <input type="number" step="0.1" id="f-prewt" placeholder="e.g., 54.0" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-sky-900 mb-1">Height (cm) <span class="font-normal text-slate-500">(For BMI Target)</span></label>
+            <input type="number" id="f-height" placeholder="e.g., 158" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" />
+          </div>
+        </div>
+
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">Allergies / Past Medical & Surgical History</label>
-          <input type="text" id="f-history" placeholder="e.g., Prev 1 LSCS, Hypothyroid on 50mcg, Rh Negative" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+          <input type="text" id="f-history" placeholder="e.g., Prev 1 LSCS, Hypothyroid on 50mcg, GDM" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
         </div>
 
         <div class="flex justify-end gap-2 pt-3 border-t">
@@ -454,6 +517,11 @@
     const UNLOCKED_KEY = 'obgyn_clinic_unlocked_v1';
     const APP_SHARE_URL = 'https://drclinicmanager.netlify.app/';
     const COORDINATOR_WHATSAPP = '918149083490';
+
+    const ANC_COUNSELING_TEXT = {
+      EN: "ANC Care Advice: Maintain at least a 2-hour gap between Iron and Calcium tablets (do not take Iron with tea, coffee, or milk). Take adequate protein (dal, sprouts, paneer/milk, nuts), iron-rich foods, and 2.5–3L water daily. Report immediately if severe headache, blurred vision, swelling, bleeding, or reduced baby movements occur.",
+      MR: "गरोदरपणातील महत्त्वाचा सल्ला: लोह (Iron) आणि कॅल्शियमच्या गोळ्यांमध्ये किमान २ तासांचे अंतर ठेवावे (लोहाची गोळी चहा, कॉफी किंवा दुधासोबत घेऊ नये). आहारात रोज प्रथिने (डाळी, कडधान्ये, दूध/पनीर, सुकामेवा), हिरव्या पालेभाज्या आणि २.५ ते ३ लिटर पाणी घ्यावे. तीव्र डोकेदुखी, अंधारी येणे, सूज, रक्तस्राव किंवा बाळाची हालचाल कमी जाणवल्यास त्वरित संपर्क साधावा."
+    };
 
     const DEFAULT_PROTOCOLS = [
       {
@@ -516,7 +584,6 @@
         localStorage.setItem(UNLOCKED_KEY, '1');
       }
 
-      // Clean URL parameters after saving
       if ((isAdmin || urlDoc || urlClinic || urlReg) && window.history && window.history.replaceState) {
         window.history.replaceState({}, document.title, window.location.pathname);
       }
@@ -566,6 +633,13 @@
       const parts = isoDate.split('-');
       if (parts.length !== 3) return isoDate;
       return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    // Quick Next Visit Date Setter (+1w, +2w, +4w)
+    function setNextVisitDays(daysToAdd) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysToAdd);
+      document.getElementById('v-next').value = toLocalYMD(d);
     }
 
     // 100% Accurate Obstetric Calculation (LMP + Cycle Adjustment OR USG-Corrected EDD)
@@ -625,6 +699,97 @@
       return null;
     }
 
+    // Automatic High-Risk & Rh-Negative Detection
+    function getPatientRiskAlerts(p) {
+      const alerts = [];
+      if (p.blood && p.blood.endsWith('-')) {
+        alerts.push(`⚠️ Rh Negative (${p.blood}) — Check ICT & Anti-D at 28w`);
+      }
+      if ((p.tag || '').includes('High-Risk')) {
+        alerts.push('⚠️ High-Risk ANC Case');
+      }
+      const hist = (p.history || '').toLowerCase();
+      if (hist.includes('lscs') || hist.includes('cesarean')) alerts.push('⚠️ Previous LSCS');
+      if (hist.includes('gdm') || hist.includes('sugar') || hist.includes('diabet')) alerts.push('⚠️ GDM / Sugar History');
+      if (hist.includes('thyroid')) alerts.push('⚠️ Thyroid Disorder');
+
+      const visits = p.visits || [];
+      if (visits.some(v => isHighBP(v.bp))) alerts.push('⚠️ High BP / PIH Recorded');
+      if (visits.some(v => isLowHb(v.hb))) alerts.push('⚠️ Anemia Alert (Hb < 11)');
+      return alerts;
+    }
+
+    // Pre-Pregnancy BMI & Gestational Weight Gain Target
+    function renderBmiAndWeightTarget(p) {
+      const banner = document.getElementById('bmi-banner');
+      const preWt = parseFloat(p.preWt);
+      const htCm = parseFloat(p.height);
+
+      if (!preWt || !htCm || htCm < 100) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const htM = htCm / 100;
+      const bmi = preWt / (htM * htM);
+      let category = 'Normal BMI';
+      let targetRange = '11.5 – 16 kg';
+      if (bmi < 18.5) {
+        category = 'Underweight';
+        targetRange = '12.5 – 18 kg';
+      } else if (bmi >= 25 && bmi < 30) {
+        category = 'Overweight';
+        targetRange = '7 – 11.5 kg';
+      } else if (bmi >= 30) {
+        category = 'Obese';
+        targetRange = '5 – 9 kg';
+      }
+
+      const latestWtVisit = (p.visits || []).find(v => v.wt && !isNaN(parseFloat(v.wt)));
+      let gainText = `Pre-Preg Wt: ${preWt} kg`;
+      if (latestWtVisit) {
+        const diff = (parseFloat(latestWtVisit.wt) - preWt).toFixed(1);
+        const sign = diff >= 0 ? '+' : '';
+        gainText = `Current Wt: ${latestWtVisit.wt} kg (${sign}${diff} kg gain)`;
+      }
+
+      document.getElementById('bmi-text').textContent = `Pre-Preg BMI: ${bmi.toFixed(1)} (${category}) • Recommended Total Gain: ${targetRange}`;
+      document.getElementById('wt-gain-status').textContent = gainText;
+      banner.classList.remove('hidden');
+    }
+
+    // Check Due Follow-Up Status
+    function getLatestNextVisit(p) {
+      const vWithNext = (p.visits || []).find(v => v.nextVisit);
+      return vWithNext ? vWithNext.nextVisit : null;
+    }
+
+    function isFollowUpDue(p) {
+      const nextDate = getLatestNextVisit(p);
+      if (!nextDate) return false;
+      return nextDate <= todayLocalYMD();
+    }
+
+    function sendFollowUpReminder(event, ptId) {
+      event.stopPropagation();
+      const p = patients.find(x => x.id === ptId);
+      if (!p) return;
+      const nextDate = getLatestNextVisit(p);
+      let cleanPhone = (p.phone || '').replace(/\D/g, '');
+      if (cleanPhone.length === 10) cleanPhone = '91' + cleanPhone;
+
+      const msg =
+        `Hello *${p.name}*,\n\n` +
+        `This is a gentle follow-up reminder from *${settings.clinic}* (${settings.doctor})` +
+        (nextDate ? ` regarding your scheduled checkup on *${formatDateIN(nextDate)}*` : '') +
+        `.\nPlease reply or call to confirm your OPD visit.`;
+
+      const waUrl = cleanPhone
+        ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(waUrl, '_blank');
+    }
+
     // Today's OPD & Collection Summary
     function updateTodayStats() {
       const today = todayLocalYMD();
@@ -663,9 +828,9 @@
         `Hello *${docVal}*,\n\n` +
         `Here is your exclusive, personalized link for *OB/GYN Clinic & ANC Manager* pre-configured with your clinic letterhead:\n` +
         `👉 ${personalizedLink}\n\n` +
-        `✅ *Ready for Your OPD:* Opens directly with your clinic header for A4 prescriptions & fee receipts.\n` +
+        `✅ *Ready for Your OPD:* Opens directly with your clinic header for A4 prescriptions, Lab/USG requisition slips & fee receipts.\n` +
         `✅ *100% Local Data Privacy:* All patient records stay strictly on your own phone/PC—nothing is stored on any server.\n` +
-        `✅ *OB/GYN Built-in:* Auto-calculates LMP & USG-Corrected EDD, ANC Vitals/Lab Flowsheets, Custom Rx Kits, and 1-Click WhatsApp follow-ups.`;
+        `✅ *OB/GYN Built-in:* Auto-calculates LMP & USG-Corrected EDD, Rh/PIH/Anemia alerts, ANC Vitals/Weight Gain Flowsheets, Custom Rx Kits, and Due Follow-up reminders.`;
 
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
@@ -715,9 +880,17 @@
     function setFilter(tag) {
       currentFilter = tag;
       document.querySelectorAll('.filter-pill').forEach(btn => {
-        btn.className = 'filter-pill px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-600';
+        if (btn.id === 'filter-DUE') {
+          btn.className = 'filter-pill px-2.5 py-1 rounded-full font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+        } else {
+          btn.className = 'filter-pill px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-600';
+        }
       });
-      document.getElementById('filter-' + tag).className = 'filter-pill px-2.5 py-1 rounded-full font-semibold bg-teal-600 text-white';
+      if (tag === 'DUE') {
+        document.getElementById('filter-DUE').className = 'filter-pill px-2.5 py-1 rounded-full font-semibold bg-amber-600 text-white';
+      } else {
+        document.getElementById('filter-' + tag).className = 'filter-pill px-2.5 py-1 rounded-full font-semibold bg-teal-600 text-white';
+      }
       renderPatientList();
     }
 
@@ -730,6 +903,9 @@
     function renderPatientList() {
       const q = document.getElementById('search-input').value.toLowerCase();
       const list = document.getElementById('patient-list');
+      const dueCount = patients.filter(isFollowUpDue).length;
+      document.getElementById('due-count-badge').textContent = dueCount;
+
       const filtered = patients.filter(p => {
         const matchesText =
           p.name.toLowerCase().includes(q) ||
@@ -739,6 +915,7 @@
         if (!matchesText) return false;
         if (currentFilter === 'ANC') return (p.tag || '').includes('ANC') || Boolean(p.lmp || p.usgEdd);
         if (currentFilter === 'GYNEC') return !(p.tag || '').includes('ANC') && !p.lmp && !p.usgEdd;
+        if (currentFilter === 'DUE') return isFollowUpDue(p);
         return true;
       });
 
@@ -753,6 +930,8 @@
       filtered.forEach(p => {
         const ob = calculateObstetrics(p);
         const isActive = p.id === activePatientId;
+        const due = isFollowUpDue(p);
+        const nextDate = getLatestNextVisit(p);
         const div = document.createElement('div');
         div.onclick = () => selectPatient(p.id);
         div.className = `p-3 rounded-xl border cursor-pointer transition ${
@@ -764,10 +943,14 @@
               <p class="font-semibold text-sm text-slate-800">${p.name}</p>
               <p class="text-xs text-slate-500">${p.age} Yrs ${p.phone ? '• ' + p.phone : ''}</p>
             </div>
-            ${ob.weeks !== null ? `<span class="text-[11px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded shrink-0">${ob.ga}</span>` : ''}
+            <div class="flex flex-col items-end gap-1">
+              ${ob.weeks !== null ? `<span class="text-[11px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded shrink-0">${ob.ga}</span>` : ''}
+              ${due ? `<button type="button" onclick="sendFollowUpReminder(event, '${p.id}')" class="text-[10px] bg-green-600 hover:bg-green-700 text-white px-2 py-0.5 rounded font-bold shadow-sm">💬 Remind (${formatDateIN(nextDate)})</button>` : ''}
+            </div>
           </div>
           <div class="flex flex-wrap items-center gap-2 mt-1.5">
             ${p.tag ? `<span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-medium">${p.tag}</span>` : ''}
+            ${p.blood && p.blood.endsWith('-') ? `<span class="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded font-bold">${p.blood}</span>` : ''}
             ${p.gpla ? `<span class="text-[11px] text-teal-700 font-semibold">${p.gpla}</span>` : ''}
           </div>
         `;
@@ -799,6 +982,8 @@
       document.getElementById('f-usg-edd').value = p.usgEdd || '';
       document.getElementById('f-gpla').value = p.gpla || '';
       document.getElementById('f-menstrual').value = p.menstrual || '';
+      document.getElementById('f-prewt').value = p.preWt || '';
+      document.getElementById('f-height').value = p.height || '';
       document.getElementById('f-history').value = p.history || '';
       document.getElementById('patient-modal').classList.remove('hidden');
       document.getElementById('patient-modal').classList.add('flex');
@@ -823,6 +1008,8 @@
         usgEdd: document.getElementById('f-usg-edd').value,
         gpla: document.getElementById('f-gpla').value.trim(),
         menstrual: document.getElementById('f-menstrual').value.trim(),
+        preWt: document.getElementById('f-prewt').value.trim(),
+        height: document.getElementById('f-height').value.trim(),
         history: document.getElementById('f-history').value.trim()
       };
 
@@ -887,12 +1074,26 @@
       const gynecEl = document.getElementById('pt-gynec-meta');
       gynecEl.textContent = p.menstrual ? `Menstrual / Screening: ${p.menstrual}` : '';
 
+      // Render High-Risk / Rh-Negative Badges
+      const riskBox = document.getElementById('high-risk-alerts');
+      const alerts = getPatientRiskAlerts(p);
+      if (alerts.length > 0) {
+        riskBox.innerHTML = alerts.map(a =>
+          `<span class="text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-300 px-2.5 py-0.5 rounded-full">${a}</span>`
+        ).join('');
+        riskBox.classList.remove('hidden');
+      } else {
+        riskBox.classList.add('hidden');
+      }
+
       const ob = calculateObstetrics(p);
       document.getElementById('pt-gpla').textContent = p.gpla || 'Not specified';
       document.getElementById('pt-lmp').textContent = p.lmp ? `${formatDateIN(p.lmp)} (${p.cycle || 28}d)` : '-';
       document.getElementById('pt-edd-label').textContent = ob.source ? `EDD (${ob.source})` : 'Est. Due Date (EDD)';
       document.getElementById('pt-edd').textContent = ob.edd;
       document.getElementById('pt-ga').textContent = ob.ga;
+
+      renderBmiAndWeightTarget(p);
 
       const milestone = getTrimesterMilestone(ob.weeks);
       const mBox = document.getElementById('milestone-box');
@@ -908,7 +1109,7 @@
       renderVisitHistory(p);
     }
 
-    // ANC Vitals & Lab Trend Flowsheet
+    // ANC Vitals, Weight Gain & Lab Trend Flowsheet
     function renderFlowsheet(p) {
       const card = document.getElementById('flowsheet-card');
       const body = document.getElementById('flowsheet-body');
@@ -921,15 +1122,21 @@
 
       card.classList.remove('hidden');
       body.innerHTML = '';
+      const preWt = parseFloat(p.preWt);
 
       [...trackedVisits].reverse().forEach(v => {
         const bpHigh = isHighBP(v.bp);
         const hbLow = isLowHb(v.hb);
+        let wtCell = v.wt ? `${v.wt} kg` : '-';
+        if (v.wt && !isNaN(preWt)) {
+          const diff = (parseFloat(v.wt) - preWt).toFixed(1);
+          wtCell += ` <span class="text-[10px] text-sky-700 font-semibold">(${diff >= 0 ? '+' : ''}${diff})</span>`;
+        }
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td class="py-2 px-2.5 font-medium text-slate-800">${formatDateIN(v.date)}</td>
           <td class="py-2 px-2 text-indigo-700 font-semibold">${v.gaAtVisit || '-'}</td>
-          <td class="py-2 px-2">${v.wt ? v.wt + ' kg' : '-'}</td>
+          <td class="py-2 px-2">${wtCell}</td>
           <td class="py-2 px-2 ${bpHigh ? 'text-rose-600 font-bold bg-rose-50 rounded' : ''}">${v.bp || '-'}</td>
           <td class="py-2 px-2 ${hbLow ? 'text-amber-700 font-bold bg-amber-50 rounded' : ''}">${v.hb ? v.hb + ' g/dL' : '-'}</td>
           <td class="py-2 px-2">${[v.tsh ? 'TSH: ' + v.tsh : '', v.sugar ? 'OGTT: ' + v.sugar : ''].filter(Boolean).join(' | ') || '-'}</td>
@@ -949,6 +1156,13 @@
       if (!hbStr) return false;
       const val = parseFloat(hbStr);
       return !isNaN(val) && val < 11.0;
+    }
+
+    // Lab Bundle Helper
+    function applyLabBundle(text) {
+      const box = document.getElementById('v-labs');
+      const existing = box.value.trim();
+      box.value = existing ? `${existing}\n• ${text}` : `• ${text}`;
     }
 
     // Protocols & Custom Favorite Rx Templates
@@ -1058,9 +1272,18 @@
       document.getElementById('v-tsh').value = '';
       document.getElementById('v-sugar').value = '';
       document.getElementById('v-fee').value = '';
+      document.getElementById('v-labs').value = '';
       document.getElementById('v-notes').value = '';
+      document.getElementById('v-anc-counseling').checked = false;
       document.getElementById('med-rows').innerHTML = '';
       addMedRow();
+    }
+
+    function getCounselingString(v) {
+      if (!v.ancCounseling) return '';
+      if (v.counselingLang === 'MR') return ANC_COUNSELING_TEXT.MR;
+      if (v.counselingLang === 'BOTH') return `${ANC_COUNSELING_TEXT.EN}\n\n${ANC_COUNSELING_TEXT.MR}`;
+      return ANC_COUNSELING_TEXT.EN;
     }
 
     function saveVisit(action) {
@@ -1083,18 +1306,21 @@
         fee: document.getElementById('v-fee').value.trim(),
         payMode: document.getElementById('v-paymode').value,
         nextVisit: document.getElementById('v-next').value,
+        labs: document.getElementById('v-labs').value.trim(),
         notes: document.getElementById('v-notes').value.trim(),
+        ancCounseling: document.getElementById('v-anc-counseling').checked,
+        counselingLang: document.getElementById('v-counseling-lang').value,
         meds: collectMedRows()
       };
 
       p.visits.unshift(visit);
       persistPatients();
-      renderFlowsheet(p);
-      renderVisitHistory(p);
-      resetVisitForm();
+      selectPatient(p.id);
 
       if (action === 'print') {
         printPrescription(p, visit);
+      } else if (action === 'lab') {
+        printLabRequisition(p, visit);
       } else if (action === 'whatsapp') {
         sendWhatsAppVisit(p, visit);
       }
@@ -1126,13 +1352,14 @@
               ${v.fee ? `<span class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold">₹${v.fee} (${v.payMode || 'Cash'})</span>` : ''}
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <button onclick='whatsappSavedVisit("${p.id}", "${v.id}")' class="text-xs bg-green-50 border border-green-300 text-green-700 hover:bg-green-100 px-2.5 py-1 rounded font-medium">
+              <button onclick='whatsappSavedVisit("${p.id}", "${v.id}")' class="text-xs bg-green-50 border border-green-300 text-green-700 hover:bg-green-100 px-2 py-1 rounded font-medium">
                 💬 WhatsApp
               </button>
-              <button onclick='printSavedReceipt("${p.id}", "${v.id}")' class="text-xs bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100 px-2.5 py-1 rounded font-medium">
+              ${v.labs ? `<button onclick='printSavedLab("${p.id}", "${v.id}")' class="text-xs bg-indigo-50 border border-indigo-300 text-indigo-800 hover:bg-indigo-100 px-2 py-1 rounded font-medium">🔬 Lab Slip</button>` : ''}
+              <button onclick='printSavedReceipt("${p.id}", "${v.id}")' class="text-xs bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100 px-2 py-1 rounded font-medium">
                 🧾 Receipt
               </button>
-              <button onclick='printSavedVisit("${p.id}", "${v.id}")' class="text-xs bg-white border border-slate-300 hover:bg-slate-100 px-2.5 py-1 rounded font-medium">
+              <button onclick='printSavedVisit("${p.id}", "${v.id}")' class="text-xs bg-white border border-slate-300 hover:bg-slate-100 px-2 py-1 rounded font-medium">
                 🖨️ Rx
               </button>
             </div>
@@ -1146,7 +1373,8 @@
             ${v.sugar ? `<span><strong>OGTT:</strong> ${v.sugar}</span>` : ''}
             ${v.nextVisit ? `<span><strong>Follow-up:</strong> ${formatDateIN(v.nextVisit)}</span>` : ''}
           </div>
-          ${v.notes ? `<p class="text-xs text-slate-700 mb-2"><strong>Notes:</strong> ${v.notes}</p>` : ''}
+          ${v.notes ? `<p class="text-xs text-slate-700 mb-1.5"><strong>Notes:</strong> ${v.notes}</p>` : ''}
+          ${v.labs ? `<p class="text-xs text-indigo-800 bg-indigo-50/70 p-2 rounded mb-2 whitespace-pre-line"><strong>Lab / USG Ordered:</strong>\n${v.labs}</p>` : ''}
           ${v.meds.length ? `<ul class="space-y-1 mt-1">${medsHtml}</ul>` : ''}
         `;
         container.appendChild(card);
@@ -1170,6 +1398,8 @@
         ? v.meds.map((m, i) => `${i + 1}. *${m.name}* — ${m.dose} (${m.timing}) [${m.days}]`).join('\n')
         : 'No medicines prescribed.';
 
+      const counseling = getCounselingString(v);
+
       const msg =
         `*${settings.clinic}*\n` +
         `${settings.doctor}\n` +
@@ -1178,7 +1408,9 @@
         (v.gaAtVisit && v.gaAtVisit !== '-' ? `• *Gestational Age:* ${v.gaAtVisit} | *EDD:* ${ob.edd}\n` : '') +
         (v.bp || v.wt ? `• *Vitals:* ${v.bp ? 'BP ' + v.bp : ''} ${v.wt ? '| Wt ' + v.wt + ' kg' : ''}\n` : '') +
         `\n*Prescription (Rx):*\n${medLines}\n` +
+        (v.labs ? `\n*Investigations / USG Advised:*\n${v.labs}\n` : '') +
         (v.notes ? `\n*Advice:* ${v.notes}\n` : '') +
+        (counseling ? `\n_${counseling}_\n` : '') +
         (v.nextVisit ? `\n📅 *Next Follow-Up:* ${formatDateIN(v.nextVisit)}` : '');
 
       const waUrl = cleanPhone
@@ -1198,6 +1430,7 @@
     function printPrescription(p, v) {
       const ob = calculateObstetrics(p);
       const printArea = document.getElementById('print-area');
+      const counseling = getCounselingString(v);
       const medsTable = v.meds.map((m, i) => `
         <tr class="border-b border-slate-200">
           <td class="py-2 pr-2 font-medium">${i + 1}. ${m.name}</td>
@@ -1239,7 +1472,7 @@
 
           ${v.notes ? `<div class="mb-4 text-xs"><strong class="uppercase text-slate-600">Clinical Notes & Advice:</strong><p class="mt-1 text-sm">${v.notes}</p></div>` : ''}
 
-          <div class="mb-6">
+          <div class="mb-5">
             <h2 class="text-lg font-bold text-teal-800 mb-2">Rx</h2>
             <table class="w-full text-xs text-left">
               <thead>
@@ -1254,13 +1487,69 @@
             </table>
           </div>
 
-          <div class="flex justify-between items-end pt-10 text-xs">
+          ${v.labs ? `<div class="mb-4 text-xs bg-slate-50 border border-slate-200 rounded p-2.5"><strong>Investigations / Ultrasound Advised:</strong><p class="mt-1 whitespace-pre-line">${v.labs}</p></div>` : ''}
+          ${counseling ? `<div class="mb-4 text-[11px] bg-emerald-50/60 border border-emerald-200 rounded p-2.5 text-slate-700 whitespace-pre-line">${counseling}</div>` : ''}
+
+          <div class="flex justify-between items-end pt-8 text-xs">
             <div>
               ${v.nextVisit ? `<p class="font-bold text-teal-800">Next Follow-Up Date: ${formatDateIN(v.nextVisit)}</p>` : ''}
             </div>
             <div class="text-right">
               <div class="border-t border-slate-400 w-44 pt-1 font-semibold">${settings.doctor}</div>
             </div>
+          </div>
+        </div>
+      `;
+      printArea.classList.remove('hidden');
+      window.print();
+      printArea.classList.add('hidden');
+    }
+
+    // Print Investigation & Ultrasound Requisition Slip
+    function printSavedLab(ptId, visitId) {
+      const p = patients.find(x => x.id === ptId);
+      if (!p) return;
+      const v = p.visits.find(x => x.id === visitId);
+      if (v) printLabRequisition(p, v);
+    }
+
+    function printLabRequisition(p, v) {
+      const ob = calculateObstetrics(p);
+      const printArea = document.getElementById('print-area');
+      printArea.innerHTML = `
+        <div class="max-w-2xl mx-auto border-2 border-indigo-900 rounded-xl p-6 text-slate-900">
+          <div class="border-b-2 border-indigo-800 pb-3 mb-4 flex justify-between items-start">
+            <div>
+              <h1 class="text-xl font-bold text-indigo-900">${settings.clinic}</h1>
+              <p class="text-xs font-semibold text-slate-700">${settings.doctor}</p>
+              <p class="text-[11px] text-slate-500">${settings.address}</p>
+            </div>
+            <div class="text-right text-xs">
+              <span class="bg-indigo-900 text-white px-2.5 py-0.5 rounded font-bold uppercase text-[10px]">Lab & USG Requisition</span>
+              <p class="mt-1"><strong>Date:</strong> ${formatDateIN(v.date)}</p>
+              <p><strong>Patient ID:</strong> ${p.id}</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 mb-4 text-xs grid grid-cols-2 gap-2">
+            <div><strong>Patient Name:</strong> ${p.name} (${p.age} Yrs)</div>
+            <div><strong>Blood Group:</strong> ${p.blood || '-'} | <strong>Phone:</strong> ${p.phone || '-'}</div>
+            <div><strong>Obstetric Score:</strong> ${p.gpla || '-'} | <strong>LMP:</strong> ${formatDateIN(p.lmp)}</div>
+            <div><strong>EDD (${ob.source || 'Est'}):</strong> ${ob.edd} | <strong>GA:</strong> ${v.gaAtVisit}</div>
+          </div>
+
+          <div class="mb-6">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-indigo-900 mb-2">Investigations / Ultrasound Requested:</h2>
+            <div class="border border-slate-300 rounded-lg p-4 text-sm leading-relaxed whitespace-pre-line min-h-[120px]">
+              ${v.labs || 'As clinically indicated.'}
+            </div>
+          </div>
+
+          ${v.notes ? `<p class="text-xs text-slate-600 mb-6"><strong>Clinical Indication / Notes:</strong> ${v.notes}</p>` : ''}
+
+          <div class="flex justify-between items-end pt-8 text-xs">
+            <span class="text-slate-400">Please bring reports on next follow-up visit</span>
+            <div class="border-t border-slate-400 w-44 pt-1 text-center font-semibold">${settings.doctor}</div>
           </div>
         </div>
       `;
