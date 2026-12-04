@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OB/GYN Clinic Manager v2.0 — Open Source EHR</title>
+  <title>OB/GYN Clinic Manager v2.1 — Open Source EHR</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @media print {
@@ -29,8 +29,8 @@
       <div class="flex items-center gap-2.5">
         <span class="bg-white text-teal-700 font-extrabold px-2.5 py-1 rounded-lg text-sm tracking-tight">OB/GYN</span>
         <div>
-          <h1 id="header-clinic-name" class="font-bold text-lg leading-tight">Women's Care & Maternity Clinic</h1>
-          <p id="header-doc-info" class="text-xs text-teal-100">Dr. A. Sharma, MBBS, MS (OBGY) • Local-First EHR</p>
+          <h1 id="header-clinic-name" class="font-bold text-lg leading-tight">OB/GYN Clinic & Maternity Care</h1>
+          <p id="header-doc-info" class="text-xs text-teal-100">Tap Clinic Setup to add Doctor Name & Reg. No.</p>
         </div>
       </div>
 
@@ -372,9 +372,9 @@
     </div>
   </div>
 
-  <!-- Clinic Settings Modal -->
-  <div id="settings-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50 no-print">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
+  <!-- Clinic Settings & Personalized Doctor Link Modal -->
+  <div id="settings-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50 no-print overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 my-8">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
         <h3 class="font-bold text-lg text-slate-800">Clinic Header Setup</h3>
         <button onclick="closeSettings()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
@@ -382,19 +382,28 @@
       <form onsubmit="saveSettings(event)" class="space-y-3">
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">Clinic / Hospital Name</label>
-          <input type="text" id="s-clinic" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+          <input type="text" id="s-clinic" required placeholder="e.g., Patil Maternity & Gynec Clinic" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">Doctor Name & Qualifications</label>
-          <input type="text" id="s-doctor" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+          <input type="text" id="s-doctor" required placeholder="e.g., Dr. Harshada Patil, MBBS, DGO" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">Reg. No. & Contact / Address</label>
-          <input type="text" id="s-address" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+          <input type="text" id="s-address" required placeholder="e.g., Reg. No: MMC-54321 | PCMC, Pune" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
         </div>
+
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 mt-2">
+          <p class="text-[11px] text-emerald-900 font-semibold mb-1.5">📲 Sending to a specific doctor on WhatsApp?</p>
+          <p class="text-[11px] text-emerald-800 mb-2">Enter their clinic & name above, then tap below to send a custom link that opens with <strong>their own name</strong> pre-filled on their screen:</p>
+          <button type="button" onclick="sharePersonalizedDoctorLink()" class="w-full bg-green-600 hover:bg-green-700 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-sm transition">
+            Send Personalized Link on WhatsApp 💬
+          </button>
+        </div>
+
         <div class="flex justify-end gap-2 pt-3 border-t">
           <button type="button" onclick="closeSettings()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
-          <button type="submit" class="px-4 py-2 text-sm bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg">Save Header</button>
+          <button type="submit" class="px-4 py-2 text-sm bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg">Save on My Device</button>
         </div>
       </form>
     </div>
@@ -437,13 +446,34 @@
 
     let patients = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
     let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || JSON.stringify({
-      clinic: "Women's Care & Maternity Clinic",
-      doctor: "Dr. A. Sharma, MBBS, MS (OBGY)",
-      address: "Reg. No: MMC-12345 | Pune, Maharashtra"
+      clinic: "OB/GYN Clinic & Maternity Care",
+      doctor: "Consultant Gynecologist & Obstetrician",
+      address: "Tap 'Clinic Setup' above to customize your letterhead"
     }));
     let customProtocols = JSON.parse(localStorage.getItem(PROTOCOLS_KEY) || '[]');
     let activePatientId = null;
     let currentFilter = 'ALL';
+
+    // Auto-Apply Personalized Doctor Header from URL Parameters (?doc=...&clinic=...&reg=...)
+    function applyUrlPersonalization() {
+      const params = new URLSearchParams(window.location.search);
+      const urlDoc = params.get('doc');
+      const urlClinic = params.get('clinic');
+      const urlReg = params.get('reg');
+
+      if (urlDoc || urlClinic || urlReg) {
+        settings = {
+          clinic: urlClinic ? urlClinic.trim() : settings.clinic,
+          doctor: urlDoc ? urlDoc.trim() : settings.doctor,
+          address: urlReg ? urlReg.trim() : settings.address
+        };
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        // Clean the URL bar after saving locally so bookmarks stay tidy
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      }
+    }
 
     // IST-Safe Local Date Helpers (Zero UTC Drift)
     function parseLocalYMD(ymd) {
@@ -494,7 +524,6 @@
         source = cycleOffset !== 0 ? `LMP (${cycleDays}d cycle)` : 'LMP';
       }
 
-      // Effective LMP for GA calculation is exactly 280 days prior to Effective EDD
       const effectiveStart = new Date(effectiveEddDate);
       effectiveStart.setDate(effectiveStart.getDate() - 280);
 
@@ -546,7 +575,7 @@
       document.getElementById('today-collection-badge').textContent = totalFees.toLocaleString('en-IN');
     }
 
-    // Share App via WhatsApp
+    // Share Generic App Link via WhatsApp
     function shareAppOnWhatsApp() {
       const msg =
         `*Free OB/GYN Clinic & ANC Manager (Zero Subscription)*\n\n` +
@@ -555,6 +584,34 @@
         `✅ *100% Data Privacy:* Patient records stay strictly on your own clinic PC/tablet—nothing is uploaded to any cloud server.\n` +
         `✅ *OB/GYN Built-in:* Auto-calculates LMP & USG-Corrected EDD, ANC Vitals/Lab Flowsheets, Custom Favorite Rx Kits, Fee Receipts, and 1-Click WhatsApp Follow-ups.\n` +
         `✅ *Free Forever:* Tap *Clinic Setup* once to add your clinic header.`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    // Generate & Share Personalized Link with Specific Doctor's Name Pre-Loaded
+    function sharePersonalizedDoctorLink() {
+      const clinicVal = document.getElementById('s-clinic').value.trim();
+      const docVal = document.getElementById('s-doctor').value.trim();
+      const regVal = document.getElementById('s-address').value.trim();
+
+      if (!docVal) {
+        alert('Please enter the Doctor Name first.');
+        return;
+      }
+
+      const url = new URL(APP_SHARE_URL);
+      if (clinicVal) url.searchParams.set('clinic', clinicVal);
+      if (docVal) url.searchParams.set('doc', docVal);
+      if (regVal) url.searchParams.set('reg', regVal);
+
+      const personalizedLink = url.toString();
+      const msg =
+        `Hello *${docVal}*,\n\n` +
+        `I have set up your personalized, zero-cost *OB/GYN Clinic & ANC Manager* ready for your OPD:\n` +
+        `👉 ${personalizedLink}\n\n` +
+        `✅ *Pre-configured for your clinic:* Opens directly with your clinic letterhead ready for A4 prescriptions & fee receipts.\n` +
+        `✅ *100% Data Privacy:* All patient records stay strictly on your own phone/PC—nothing is uploaded to any server.\n` +
+        `✅ *OB/GYN Built-in:* Auto-calculates LMP & USG-Corrected EDD, ANC Vitals/Lab Flowsheets (BP, Wt, Hb, TSH, OGTT), Custom Rx Kits, and 1-Click WhatsApp follow-ups.`;
+
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
@@ -800,7 +857,6 @@
       card.classList.remove('hidden');
       body.innerHTML = '';
 
-      // Show chronological oldest -> newest for clinical trend reading
       [...trackedVisits].reverse().forEach(v => {
         const bpHigh = isHighBP(v.bp);
         const hbLow = isLowHb(v.hb);
@@ -1228,6 +1284,7 @@
     }
 
     // Initialize App
+    applyUrlPersonalization();
     applyHeaderSettings();
     renderProtocolButtons();
     renderPatientList();
