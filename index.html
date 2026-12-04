@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OB/GYN Clinic Manager v2.1 — Open Source EHR</title>
+  <title>OB/GYN Clinic Manager v2.1 — Personalized Clinic Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @media print {
@@ -23,272 +23,299 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen">
 
-  <!-- Top Navigation -->
-  <header class="bg-teal-700 text-white shadow-md no-print">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <span class="bg-white text-teal-700 font-extrabold px-2.5 py-1 rounded-lg text-sm tracking-tight">OB/GYN</span>
-        <div>
-          <h1 id="header-clinic-name" class="font-bold text-lg leading-tight">OB/GYN Clinic & Maternity Care</h1>
-          <p id="header-doc-info" class="text-xs text-teal-100">Tap Clinic Setup to add Doctor Name & Reg. No.</p>
-        </div>
+  <!-- Invite-Only Lock Screen (Shown only to uninvited visitors without a personalized link) -->
+  <div id="invite-lock-screen" class="hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-teal-900 via-teal-800 to-slate-900">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-7 text-center">
+      <div class="w-14 h-14 bg-teal-50 text-teal-700 rounded-2xl flex items-center justify-center text-2xl font-extrabold mx-auto mb-4 border border-teal-200">
+        🔒
+      </div>
+      <span class="text-[11px] font-bold uppercase tracking-widest text-teal-700 bg-teal-50 px-3 py-1 rounded-full">Invite-Only Clinical Utility</span>
+      <h1 class="text-xl font-extrabold text-slate-900 mt-3">OB/GYN Clinic & ANC Manager</h1>
+      <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+        This digital OPD & ANC management system is provided exclusively via personalized clinic invitation links pre-configured with your clinic letterhead and registration details.
+      </p>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 my-5 text-left text-xs text-slate-700 space-y-1.5">
+        <p class="font-bold text-slate-800">Included in Your Personalized Setup:</p>
+        <p>✓ Pre-configured A4 Prescription & OPD Fee Receipt Header</p>
+        <p>✓ Automated LMP & USG-Corrected EDD + Trimester Alerts</p>
+        <p>✓ ANC Vitals/Lab Flowsheet & 1-Click WhatsApp Follow-ups</p>
+        <p>✓ 100% Local Browser Privacy (Zero Cloud Storage)</p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <div class="bg-teal-900/70 border border-teal-500/40 px-3 py-1.5 rounded-lg font-semibold text-emerald-200">
-          Today's OPD: <span id="today-visits-badge">0</span> pts • ₹<span id="today-collection-badge">0</span>
-        </div>
-        <button onclick="shareAppOnWhatsApp()" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1.5 rounded-lg font-semibold shadow-sm transition">
-          📲 Share App
-        </button>
-        <button onclick="openSettings()" class="bg-teal-800 hover:bg-teal-900 px-3 py-1.5 rounded-lg font-medium transition">⚙️ Clinic Setup</button>
-        <button onclick="exportBackup()" class="bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg font-medium transition">⬇️ Backup</button>
-        <label class="bg-teal-600 hover:bg-teal-500 px-3 py-1.5 rounded-lg font-medium cursor-pointer transition">
-          ⬆️ Restore
-          <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
-        </label>
-      </div>
+      <button onclick="requestInviteAccess()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold text-sm py-3 px-4 rounded-xl shadow-md transition">
+        Request Free Clinic Access on WhatsApp 💬
+      </button>
+      <p class="text-[11px] text-slate-400 mt-3">Already received a personalized link? Please open it directly from your WhatsApp chat.</p>
     </div>
-  </header>
+  </div>
 
-  <!-- Main Workspace -->
-  <main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
+  <!-- Main Application Shell (Unlocked via Personalized Link or Admin) -->
+  <div id="app-shell" class="hidden">
+    <!-- Top Navigation -->
+    <header class="bg-teal-700 text-white shadow-md no-print">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="bg-white text-teal-700 font-extrabold px-2.5 py-1 rounded-lg text-sm tracking-tight">OB/GYN</span>
+          <div>
+            <h1 id="header-clinic-name" class="font-bold text-lg leading-tight">OB/GYN Clinic & Maternity Care</h1>
+            <p id="header-doc-info" class="text-xs text-teal-100">Consultant Gynecologist & Obstetrician</p>
+          </div>
+        </div>
 
-    <!-- Left Panel: Patient Registry -->
-    <section class="lg:col-span-4 bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col h-fit">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="font-bold text-slate-800 text-base">Patients (<span id="patient-count">0</span>)</h2>
-        <button onclick="openNewPatientModal()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm transition">
-          + New Patient
-        </button>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="bg-teal-900/70 border border-teal-500/40 px-3 py-1.5 rounded-lg font-semibold text-emerald-200">
+            Today's OPD: <span id="today-visits-badge">0</span> pts • ₹<span id="today-collection-badge">0</span>
+          </div>
+          <button onclick="openSettings()" class="bg-teal-800 hover:bg-teal-900 px-3 py-1.5 rounded-lg font-medium transition">⚙️ Clinic Setup</button>
+          <button onclick="exportBackup()" class="bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg font-medium transition">⬇️ Backup</button>
+          <label class="bg-teal-600 hover:bg-teal-500 px-3 py-1.5 rounded-lg font-medium cursor-pointer transition">
+            ⬆️ Restore
+            <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
+          </label>
+        </div>
       </div>
+    </header>
 
-      <input
-        type="text"
-        id="search-input"
-        oninput="renderPatientList()"
-        placeholder="Search name, phone, ID, or tag..."
-        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg mb-2 focus:outline-none focus:ring-2 focus:ring-teal-500"
-      />
+    <!-- Main Workspace -->
+    <main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
 
-      <!-- Quick Filter Pills -->
-      <div class="flex gap-1.5 mb-3 text-[11px] overflow-x-auto pb-1">
-        <button onclick="setFilter('ALL')" id="filter-ALL" class="filter-pill px-2.5 py-1 rounded-full font-semibold bg-teal-600 text-white">All</button>
-        <button onclick="setFilter('ANC')" id="filter-ANC" class="filter-pill px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-600">Pregnant (ANC)</button>
-        <button onclick="setFilter('GYNEC')" id="filter-GYNEC" class="filter-pill px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-600">Gynec / PCOS</button>
-      </div>
+      <!-- Left Panel: Patient Registry -->
+      <section class="lg:col-span-4 bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col h-fit">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-slate-800 text-base">Patients (<span id="patient-count">0</span>)</h2>
+          <button onclick="openNewPatientModal()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm transition">
+            + New Patient
+          </button>
+        </div>
 
-      <div id="patient-list" class="space-y-2 max-h-[64vh] overflow-y-auto pr-1">
-        <!-- Populated by JS -->
-      </div>
-    </section>
+        <input
+          type="text"
+          id="search-input"
+          oninput="renderPatientList()"
+          placeholder="Search name, phone, ID, or tag..."
+          class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg mb-2 focus:outline-none focus:ring-2 focus:ring-teal-500"
+        />
 
-    <!-- Right Panel: Clinical Workspace -->
-    <section class="lg:col-span-8 space-y-6">
-      <!-- Empty State -->
-      <div id="empty-state" class="bg-white rounded-xl shadow-sm border border-slate-200 p-12 text-center">
-        <div class="text-4xl mb-3">🩺</div>
-        <h3 class="text-lg font-bold text-slate-700">Select or Register a Patient</h3>
-        <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">
-          100% local privacy. Supports LMP & USG-Corrected EDD, ANC Vitals/Lab Flowsheets, Custom Rx Templates, Fee Receipts, and WhatsApp Follow-Ups.
-        </p>
-        <button onclick="openNewPatientModal()" class="mt-4 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">
-          + Register First Patient
-        </button>
-      </div>
+        <!-- Quick Filter Pills -->
+        <div class="flex gap-1.5 mb-3 text-[11px] overflow-x-auto pb-1">
+          <button onclick="setFilter('ALL')" id="filter-ALL" class="filter-pill px-2.5 py-1 rounded-full font-semibold bg-teal-600 text-white">All</button>
+          <button onclick="setFilter('ANC')" id="filter-ANC" class="filter-pill px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-600">Pregnant (ANC)</button>
+          <button onclick="setFilter('GYNEC')" id="filter-GYNEC" class="filter-pill px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-600">Gynec / PCOS</button>
+        </div>
 
-      <!-- Active Patient View -->
-      <div id="patient-workspace" class="hidden space-y-6">
-        <!-- Patient Summary Card -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-          <div class="flex flex-wrap justify-between items-start gap-4 border-b border-slate-100 pb-4">
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <h2 id="pt-name" class="text-xl font-bold text-slate-900"></h2>
-                <span id="pt-blood" class="text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded"></span>
-                <span id="pt-tag-badge" class="text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded"></span>
+        <div id="patient-list" class="space-y-2 max-h-[64vh] overflow-y-auto pr-1">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- Right Panel: Clinical Workspace -->
+      <section class="lg:col-span-8 space-y-6">
+        <!-- Empty State -->
+        <div id="empty-state" class="bg-white rounded-xl shadow-sm border border-slate-200 p-12 text-center">
+          <div class="text-4xl mb-3">🩺</div>
+          <h3 class="text-lg font-bold text-slate-700">Select or Register a Patient</h3>
+          <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">
+            100% local privacy. Supports LMP & USG-Corrected EDD, ANC Vitals/Lab Flowsheets, Custom Rx Templates, Fee Receipts, and WhatsApp Follow-Ups.
+          </p>
+          <button onclick="openNewPatientModal()" class="mt-4 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">
+            + Register First Patient
+          </button>
+        </div>
+
+        <!-- Active Patient View -->
+        <div id="patient-workspace" class="hidden space-y-6">
+          <!-- Patient Summary Card -->
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="flex flex-wrap justify-between items-start gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 id="pt-name" class="text-xl font-bold text-slate-900"></h2>
+                  <span id="pt-blood" class="text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded"></span>
+                  <span id="pt-tag-badge" class="text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded"></span>
+                </div>
+                <p id="pt-meta" class="text-sm text-slate-600 mt-1"></p>
+                <p id="pt-gynec-meta" class="text-xs text-slate-500 mt-0.5"></p>
               </div>
-              <p id="pt-meta" class="text-sm text-slate-600 mt-1"></p>
-              <p id="pt-gynec-meta" class="text-xs text-slate-500 mt-0.5"></p>
-            </div>
-            <div class="flex gap-2">
-              <button onclick="editCurrentPatient()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-medium">Edit Info</button>
-              <button onclick="deleteCurrentPatient()" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 px-3 py-1.5 rounded-lg font-medium">Delete</button>
-            </div>
-          </div>
-
-          <!-- Obstetric & Gestational Tracker -->
-          <div id="ob-banner" class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 bg-teal-50/70 border border-teal-100 rounded-xl p-3">
-            <div>
-              <span class="text-[11px] uppercase tracking-wider text-teal-700 font-semibold">Obstetric Score</span>
-              <p id="pt-gpla" class="font-bold text-slate-800 text-sm mt-0.5">-</p>
-            </div>
-            <div>
-              <span class="text-[11px] uppercase tracking-wider text-teal-700 font-semibold">LMP (Cycle)</span>
-              <p id="pt-lmp" class="font-bold text-slate-800 text-sm mt-0.5">-</p>
-            </div>
-            <div>
-              <span id="pt-edd-label" class="text-[11px] uppercase tracking-wider text-teal-700 font-semibold">Est. Due Date (EDD)</span>
-              <p id="pt-edd" class="font-bold text-teal-800 text-sm mt-0.5">-</p>
-            </div>
-            <div>
-              <span class="text-[11px] uppercase tracking-wider text-teal-700 font-semibold">Gestational Age</span>
-              <p id="pt-ga" class="font-bold text-indigo-700 text-sm mt-0.5">-</p>
-            </div>
-          </div>
-
-          <!-- Milestone Alert -->
-          <div id="milestone-box" class="hidden mt-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs px-3 py-2 rounded-lg flex items-center gap-2">
-            <span>🔔</span>
-            <span id="milestone-text" class="font-medium"></span>
-          </div>
-        </div>
-
-        <!-- ANC Vitals & Lab Flowsheet Grid -->
-        <div id="flowsheet-card" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="font-bold text-slate-800 text-base">📊 ANC Vitals & Lab Trend Flowsheet</h3>
-            <span class="text-[11px] text-slate-400">Auto-populated from visits</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
-                  <th class="py-2 px-2.5">Date</th>
-                  <th class="py-2 px-2">GA</th>
-                  <th class="py-2 px-2">Wt (kg)</th>
-                  <th class="py-2 px-2">BP</th>
-                  <th class="py-2 px-2">Hb (g/dL)</th>
-                  <th class="py-2 px-2">TSH / OGTT</th>
-                  <th class="py-2 px-2">FH / FHR</th>
-                </tr>
-              </thead>
-              <tbody id="flowsheet-body" class="divide-y divide-slate-100">
-                <!-- Populated by JS -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- New Consultation / Visit & Rx Form -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h3 class="font-bold text-slate-800 text-base">New Consultation, Labs & Prescription</h3>
-            <div id="protocol-buttons" class="flex flex-wrap gap-1.5">
-              <!-- Built-in + Custom Saved Kits populated by JS -->
-            </div>
-          </div>
-
-          <!-- Vitals & Obstetric Exam Row -->
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-3">
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Visit Type</label>
-              <select id="v-type" class="w-full text-sm border border-slate-300 rounded-lg px-2 py-1.5">
-                <option value="ANC Follow-up">ANC Follow-up</option>
-                <option value="First ANC Booking">First ANC Booking</option>
-                <option value="Gynec / PCOS">Gynec / PCOS</option>
-                <option value="Infertility / Follicular">Infertility / Follicular</option>
-                <option value="Postnatal Check">Postnatal Check</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">BP (mmHg)</label>
-              <input type="text" id="v-bp" placeholder="110/70" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Weight (kg)</label>
-              <input type="text" id="v-wt" placeholder="58.5" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Fundal Ht / FHR</label>
-              <input type="text" id="v-fhr" placeholder="24w / 144 bpm" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Next Visit</label>
-              <input type="date" id="v-next" class="w-full text-sm border border-slate-300 rounded-lg px-2 py-1.5" />
-            </div>
-          </div>
-
-          <!-- Lab Values & Billing Row -->
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Hb (g/dL)</label>
-              <input type="text" id="v-hb" placeholder="11.8" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">TSH (mIU/L)</label>
-              <input type="text" id="v-tsh" placeholder="2.1" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">OGTT / Sugar</label>
-              <input type="text" id="v-sugar" placeholder="118 mg/dL" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Fee Charged (₹)</label>
-              <input type="number" id="v-fee" placeholder="500" min="0" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Payment Mode</label>
-              <select id="v-paymode" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2 py-1">
-                <option value="Cash">Cash</option>
-                <option value="UPI">UPI</option>
-                <option value="Card">Card</option>
-                <option value="Complimentary">Follow-up Free</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Clinical Notes -->
-          <div class="mb-4">
-            <label class="block text-xs font-medium text-slate-600 mb-1">Clinical Findings / Ultrasound / Advice</label>
-            <textarea id="v-notes" rows="2" placeholder="Complaints, USG findings, cervical length, dietary/lifestyle advice..." class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2"></textarea>
-          </div>
-
-          <!-- Medicine Builder -->
-          <div class="mb-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Rx — Medicines</label>
-              <div class="flex items-center gap-3">
-                <button type="button" onclick="saveCurrentAsProtocol()" class="text-xs text-indigo-700 hover:text-indigo-900 font-semibold">★ Save as Favorite Kit</button>
-                <button type="button" onclick="addMedRow()" class="text-xs text-teal-700 hover:text-teal-900 font-semibold">+ Add Medicine</button>
+              <div class="flex gap-2">
+                <button onclick="editCurrentPatient()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-medium">Edit Info</button>
+                <button onclick="deleteCurrentPatient()" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 px-3 py-1.5 rounded-lg font-medium">Delete</button>
               </div>
             </div>
-            <!-- Desktop Column Headers -->
-            <div class="hidden sm:grid sm:grid-cols-12 gap-2 text-[11px] font-semibold text-slate-500 mb-1 px-1">
-              <span class="col-span-5">Medicine / Brand Name</span>
-              <span class="col-span-2">Dose</span>
-              <span class="col-span-2">Timing</span>
-              <span class="col-span-2">Duration</span>
-              <span class="col-span-1"></span>
+
+            <!-- Obstetric & Gestational Tracker -->
+            <div id="ob-banner" class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 bg-teal-50/70 border border-teal-100 rounded-xl p-3">
+              <div>
+                <span class="text-[11px] uppercase tracking-wider text-teal-700 font-semibold">Obstetric Score</span>
+                <p id="pt-gpla" class="font-bold text-slate-800 text-sm mt-0.5">-</p>
+              </div>
+              <div>
+                <span class="text-[11px] uppercase tracking-wider text-teal-700 font-semibold">LMP (Cycle)</span>
+                <p id="pt-lmp" class="font-bold text-slate-800 text-sm mt-0.5">-</p>
+              </div>
+              <div>
+                <span id="pt-edd-label" class="text-[11px] uppercase tracking-wider text-teal-700 font-semibold">Est. Due Date (EDD)</span>
+                <p id="pt-edd" class="font-bold text-teal-800 text-sm mt-0.5">-</p>
+              </div>
+              <div>
+                <span class="text-[11px] uppercase tracking-wider text-teal-700 font-semibold">Gestational Age</span>
+                <p id="pt-ga" class="font-bold text-indigo-700 text-sm mt-0.5">-</p>
+              </div>
             </div>
-            <div id="med-rows" class="space-y-2.5">
-              <!-- Medicine inputs -->
+
+            <!-- Milestone Alert -->
+            <div id="milestone-box" class="hidden mt-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs px-3 py-2 rounded-lg flex items-center gap-2">
+              <span>🔔</span>
+              <span id="milestone-text" class="font-medium"></span>
             </div>
           </div>
 
-          <div class="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-slate-100">
-            <button type="button" onclick="saveVisit('save')" class="bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg">
-              Save Visit
-            </button>
-            <button type="button" onclick="saveVisit('whatsapp')" class="bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg shadow-sm">
-              Save & WhatsApp 💬
-            </button>
-            <button type="button" onclick="saveVisit('print')" class="bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg shadow-sm">
-              Save & Print Rx 🖨️
-            </button>
+          <!-- ANC Vitals & Lab Flowsheet Grid -->
+          <div id="flowsheet-card" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-slate-800 text-base">📊 ANC Vitals & Lab Trend Flowsheet</h3>
+              <span class="text-[11px] text-slate-400">Auto-populated from visits</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                    <th class="py-2 px-2.5">Date</th>
+                    <th class="py-2 px-2">GA</th>
+                    <th class="py-2 px-2">Wt (kg)</th>
+                    <th class="py-2 px-2">BP</th>
+                    <th class="py-2 px-2">Hb (g/dL)</th>
+                    <th class="py-2 px-2">TSH / OGTT</th>
+                    <th class="py-2 px-2">FH / FHR</th>
+                  </tr>
+                </thead>
+                <tbody id="flowsheet-body" class="divide-y divide-slate-100">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
 
-        <!-- Past Visit History -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-          <h3 class="font-bold text-slate-800 text-base mb-3">Visit History (<span id="visit-count">0</span>)</h3>
-          <div id="visit-history" class="space-y-3">
-            <!-- Populated by JS -->
+          <!-- New Consultation / Visit & Rx Form -->
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 class="font-bold text-slate-800 text-base">New Consultation, Labs & Prescription</h3>
+              <div id="protocol-buttons" class="flex flex-wrap gap-1.5">
+                <!-- Built-in + Custom Saved Kits populated by JS -->
+              </div>
+            </div>
+
+            <!-- Vitals & Obstetric Exam Row -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Visit Type</label>
+                <select id="v-type" class="w-full text-sm border border-slate-300 rounded-lg px-2 py-1.5">
+                  <option value="ANC Follow-up">ANC Follow-up</option>
+                  <option value="First ANC Booking">First ANC Booking</option>
+                  <option value="Gynec / PCOS">Gynec / PCOS</option>
+                  <option value="Infertility / Follicular">Infertility / Follicular</option>
+                  <option value="Postnatal Check">Postnatal Check</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">BP (mmHg)</label>
+                <input type="text" id="v-bp" placeholder="110/70" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Weight (kg)</label>
+                <input type="text" id="v-wt" placeholder="58.5" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Fundal Ht / FHR</label>
+                <input type="text" id="v-fhr" placeholder="24w / 144 bpm" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Next Visit</label>
+                <input type="date" id="v-next" class="w-full text-sm border border-slate-300 rounded-lg px-2 py-1.5" />
+              </div>
+            </div>
+
+            <!-- Lab Values & Billing Row -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Hb (g/dL)</label>
+                <input type="text" id="v-hb" placeholder="11.8" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">TSH (mIU/L)</label>
+                <input type="text" id="v-tsh" placeholder="2.1" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">OGTT / Sugar</label>
+                <input type="text" id="v-sugar" placeholder="118 mg/dL" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Fee Charged (₹)</label>
+                <input type="number" id="v-fee" placeholder="500" min="0" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Payment Mode</label>
+                <select id="v-paymode" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2 py-1">
+                  <option value="Cash">Cash</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Card">Card</option>
+                  <option value="Complimentary">Follow-up Free</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Clinical Notes -->
+            <div class="mb-4">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Clinical Findings / Ultrasound / Advice</label>
+              <textarea id="v-notes" rows="2" placeholder="Complaints, USG findings, cervical length, dietary/lifestyle advice..." class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2"></textarea>
+            </div>
+
+            <!-- Medicine Builder -->
+            <div class="mb-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Rx — Medicines</label>
+                <div class="flex items-center gap-3">
+                  <button type="button" onclick="saveCurrentAsProtocol()" class="text-xs text-indigo-700 hover:text-indigo-900 font-semibold">★ Save as Favorite Kit</button>
+                  <button type="button" onclick="addMedRow()" class="text-xs text-teal-700 hover:text-teal-900 font-semibold">+ Add Medicine</button>
+                </div>
+              </div>
+              <!-- Desktop Column Headers -->
+              <div class="hidden sm:grid sm:grid-cols-12 gap-2 text-[11px] font-semibold text-slate-500 mb-1 px-1">
+                <span class="col-span-5">Medicine / Brand Name</span>
+                <span class="col-span-2">Dose</span>
+                <span class="col-span-2">Timing</span>
+                <span class="col-span-2">Duration</span>
+                <span class="col-span-1"></span>
+              </div>
+              <div id="med-rows" class="space-y-2.5">
+                <!-- Medicine inputs -->
+              </div>
+            </div>
+
+            <div class="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <button type="button" onclick="saveVisit('save')" class="bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg">
+                Save Visit
+              </button>
+              <button type="button" onclick="saveVisit('whatsapp')" class="bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg shadow-sm">
+                Save & WhatsApp 💬
+              </button>
+              <button type="button" onclick="saveVisit('print')" class="bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg shadow-sm">
+                Save & Print Rx 🖨️
+              </button>
+            </div>
+          </div>
+
+          <!-- Past Visit History -->
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <h3 class="font-bold text-slate-800 text-base mb-3">Visit History (<span id="visit-count">0</span>)</h3>
+            <div id="visit-history" class="space-y-3">
+              <!-- Populated by JS -->
+            </div>
           </div>
         </div>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
 
   <!-- Printable A4 Prescription / Receipt Container -->
   <div id="print-area" class="hidden"></div>
@@ -401,27 +428,18 @@
           <input type="text" id="s-address" required placeholder="e.g., Reg. No: MMC-54321 | PCMC, Pune" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
         </div>
 
-        <!-- Visible to Doctors: Request Free Personalized Setup -->
-        <div id="doctor-request-box" class="bg-teal-50 border border-teal-200 rounded-xl p-3 mt-2">
-          <p class="text-[11px] text-teal-900 font-semibold mb-1">📲 Want a Personalized Link for Your Clinic?</p>
-          <p class="text-[11px] text-teal-800 mb-2">Tap below to request a custom bookmark link pre-configured with your clinic letterhead & name:</p>
-          <button type="button" onclick="requestPersonalizedSetup()" class="w-full bg-green-600 hover:bg-green-700 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-sm transition">
-            Request Free Personalized Link on WhatsApp 💬
-          </button>
-        </div>
-
         <!-- Hidden Admin Tool (Visible only when opened with ?admin=1) -->
         <div id="admin-link-generator" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 mt-2">
-          <p class="text-[11px] text-amber-900 font-bold mb-1">🔑 Admin Mode: Generate Doctor Link</p>
-          <p class="text-[11px] text-amber-800 mb-2">Enter the doctor's clinic, name & Reg. No. above, then tap below to send their personalized link:</p>
+          <p class="text-[11px] text-amber-900 font-bold mb-1">🔑 Admin Mode: Generate Doctor Invite Link</p>
+          <p class="text-[11px] text-amber-800 mb-2">Enter the doctor's clinic, name & Reg. No. above, then tap below to send their exclusive unlock link:</p>
           <button type="button" onclick="sharePersonalizedDoctorLink()" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-sm transition">
-            Send Personalized Link to Doctor 💬
+            Send Exclusive Invite Link on WhatsApp 💬
           </button>
         </div>
 
         <div class="flex justify-end gap-2 pt-3 border-t">
           <button type="button" onclick="closeSettings()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
-          <button type="submit" class="px-4 py-2 text-sm bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg">Save on My Device</button>
+          <button type="submit" class="px-4 py-2 text-sm bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg">Save Changes</button>
         </div>
       </form>
     </div>
@@ -433,6 +451,7 @@
     const SETTINGS_KEY = 'obgyn_clinic_settings_v1';
     const PROTOCOLS_KEY = 'obgyn_clinic_protocols_v1';
     const ADMIN_KEY = 'obgyn_clinic_admin_v1';
+    const UNLOCKED_KEY = 'obgyn_clinic_unlocked_v1';
     const APP_SHARE_URL = 'https://drclinicmanager.netlify.app/';
     const COORDINATOR_WHATSAPP = '918149083490';
 
@@ -468,14 +487,14 @@
     let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || JSON.stringify({
       clinic: "OB/GYN Clinic & Maternity Care",
       doctor: "Consultant Gynecologist & Obstetrician",
-      address: "Tap 'Clinic Setup' above to customize your letterhead"
+      address: ""
     }));
     let customProtocols = JSON.parse(localStorage.getItem(PROTOCOLS_KEY) || '[]');
     let activePatientId = null;
     let currentFilter = 'ALL';
 
-    // Auto-Apply Personalized Doctor Header & Check Admin Mode (?admin=1)
-    function applyUrlPersonalization() {
+    // Check Invitation Gate & Apply Personalized Doctor Header
+    function checkAccessAndPersonalize() {
       const params = new URLSearchParams(window.location.search);
       const urlDoc = params.get('doc');
       const urlClinic = params.get('clinic');
@@ -484,6 +503,7 @@
 
       if (isAdmin) {
         localStorage.setItem(ADMIN_KEY, '1');
+        localStorage.setItem(UNLOCKED_KEY, '1');
       }
 
       if (urlDoc || urlClinic || urlReg) {
@@ -493,10 +513,33 @@
           address: urlReg ? urlReg.trim() : settings.address
         };
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-        if (window.history && window.history.replaceState) {
-          window.history.replaceState({}, document.title, window.location.pathname);
-        }
+        localStorage.setItem(UNLOCKED_KEY, '1');
       }
+
+      // Clean URL parameters after saving
+      if ((isAdmin || urlDoc || urlClinic || urlReg) && window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      const isUnlocked = localStorage.getItem(UNLOCKED_KEY) === '1' || patients.length > 0;
+      if (isUnlocked) {
+        document.getElementById('invite-lock-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        return true;
+      } else {
+        document.getElementById('invite-lock-screen').classList.remove('hidden');
+        document.getElementById('app-shell').classList.add('hidden');
+        return false;
+      }
+    }
+
+    function requestInviteAccess() {
+      const msg =
+        `Hello, I would like to request a free personalized clinic link for *OB/GYN Clinic & ANC Manager*.\n\n` +
+        `• *Doctor Name:* \n` +
+        `• *Clinic Name:* \n` +
+        `• *Reg. No. & Area:* `;
+      window.open(`https://wa.me/${COORDINATOR_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
     // IST-Safe Local Date Helpers (Zero UTC Drift)
@@ -599,34 +642,7 @@
       document.getElementById('today-collection-badge').textContent = totalFees.toLocaleString('en-IN');
     }
 
-    // Share Generic App Link via WhatsApp
-    function shareAppOnWhatsApp() {
-      const msg =
-        `*Free OB/GYN Clinic & ANC Manager (Zero Subscription)*\n\n` +
-        `Doctor, try this lightweight OB/GYN patient & prescription manager built for small clinic setups:\n` +
-        `👉 ${APP_SHARE_URL}\n\n` +
-        `✅ *100% Data Privacy:* Patient records stay strictly on your own clinic PC/tablet—nothing is uploaded to any cloud server.\n` +
-        `✅ *OB/GYN Built-in:* Auto-calculates LMP & USG-Corrected EDD, ANC Vitals/Lab Flowsheets, Custom Favorite Rx Kits, Fee Receipts, and 1-Click WhatsApp Follow-ups.\n` +
-        `✅ *Free Forever:* Tap *Clinic Setup* once to add your clinic header.`;
-      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
-    }
-
-    // Doctor Action: Request Free Personalized Setup via WhatsApp
-    function requestPersonalizedSetup() {
-      const clinicVal = document.getElementById('s-clinic').value.trim();
-      const docVal = document.getElementById('s-doctor').value.trim();
-      const regVal = document.getElementById('s-address').value.trim();
-
-      const msg =
-        `Hello, please send me a free personalized link for *OB/GYN Clinic Manager* pre-configured with my clinic header:\n\n` +
-        `• *Doctor Name:* ${docVal && !docVal.includes('Consultant Gynecologist') ? docVal : '[Enter Doctor Name]'}\n` +
-        `• *Clinic Name:* ${clinicVal && !clinicVal.includes('OB/GYN Clinic & Maternity') ? clinicVal : '[Enter Clinic Name]'}\n` +
-        `• *Reg. No. / Address:* ${regVal && !regVal.includes('Tap \'Clinic Setup\'') ? regVal : '[Enter Reg. No. & Area]'}`;
-
-      window.open(`https://wa.me/${COORDINATOR_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
-    }
-
-    // Admin Action: Generate & Share Personalized Link with Specific Doctor's Name Pre-Loaded
+    // Admin Action: Generate & Share Exclusive Personalized Link
     function sharePersonalizedDoctorLink() {
       const clinicVal = document.getElementById('s-clinic').value.trim();
       const docVal = document.getElementById('s-doctor').value.trim();
@@ -645,11 +661,11 @@
       const personalizedLink = url.toString();
       const msg =
         `Hello *${docVal}*,\n\n` +
-        `I have set up your personalized, zero-cost *OB/GYN Clinic & ANC Manager* ready for your OPD:\n` +
+        `Here is your exclusive, personalized link for *OB/GYN Clinic & ANC Manager* pre-configured with your clinic letterhead:\n` +
         `👉 ${personalizedLink}\n\n` +
-        `✅ *Pre-configured for your clinic:* Opens directly with your clinic letterhead ready for A4 prescriptions & fee receipts.\n` +
-        `✅ *100% Data Privacy:* All patient records stay strictly on your own phone/PC—nothing is uploaded to any server.\n` +
-        `✅ *OB/GYN Built-in:* Auto-calculates LMP & USG-Corrected EDD, ANC Vitals/Lab Flowsheets (BP, Wt, Hb, TSH, OGTT), Custom Rx Kits, and 1-Click WhatsApp follow-ups.`;
+        `✅ *Ready for Your OPD:* Opens directly with your clinic header for A4 prescriptions & fee receipts.\n` +
+        `✅ *100% Local Data Privacy:* All patient records stay strictly on your own phone/PC—nothing is stored on any server.\n` +
+        `✅ *OB/GYN Built-in:* Auto-calculates LMP & USG-Corrected EDD, ANC Vitals/Lab Flowsheets, Custom Rx Kits, and 1-Click WhatsApp follow-ups.`;
 
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
@@ -657,7 +673,9 @@
     // Settings Management
     function applyHeaderSettings() {
       document.getElementById('header-clinic-name').textContent = settings.clinic;
-      document.getElementById('header-doc-info').textContent = `${settings.doctor} • ${settings.address}`;
+      document.getElementById('header-doc-info').textContent = settings.address
+        ? `${settings.doctor} • ${settings.address}`
+        : settings.doctor;
     }
 
     function openSettings() {
@@ -668,10 +686,8 @@
       const isAdmin = localStorage.getItem(ADMIN_KEY) === '1';
       if (isAdmin) {
         document.getElementById('admin-link-generator').classList.remove('hidden');
-        document.getElementById('doctor-request-box').classList.add('hidden');
       } else {
         document.getElementById('admin-link-generator').classList.add('hidden');
-        document.getElementById('doctor-request-box').classList.remove('hidden');
       }
 
       document.getElementById('settings-modal').classList.remove('hidden');
@@ -1335,6 +1351,7 @@
               localStorage.setItem(PROTOCOLS_KEY, JSON.stringify(customProtocols));
               renderProtocolButtons();
             }
+            localStorage.setItem(UNLOCKED_KEY, '1');
             persistPatients();
             alert('Backup restored successfully!');
           } else {
@@ -1348,11 +1365,12 @@
     }
 
     // Initialize App
-    applyUrlPersonalization();
-    applyHeaderSettings();
-    renderProtocolButtons();
-    renderPatientList();
-    updateTodayStats();
+    if (checkAccessAndPersonalize()) {
+      applyHeaderSettings();
+      renderProtocolButtons();
+      renderPatientList();
+      updateTodayStats();
+    }
   </script>
 </body>
 </html>
