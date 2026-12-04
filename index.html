@@ -401,11 +401,21 @@
           <input type="text" id="s-address" required placeholder="e.g., Reg. No: MMC-54321 | PCMC, Pune" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
         </div>
 
-        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 mt-2">
-          <p class="text-[11px] text-emerald-900 font-semibold mb-1.5">📲 Sending to a specific doctor on WhatsApp?</p>
-          <p class="text-[11px] text-emerald-800 mb-2">Enter their clinic & name above, then tap below to send a custom link that opens with <strong>their own name</strong> pre-filled on their screen:</p>
-          <button type="button" onclick="sharePersonalizedDoctorLink()" class="w-full bg-green-600 hover:bg-green-700 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-sm transition">
-            Send Personalized Link on WhatsApp 💬
+        <!-- Visible to Doctors: Request Free Personalized Setup -->
+        <div id="doctor-request-box" class="bg-teal-50 border border-teal-200 rounded-xl p-3 mt-2">
+          <p class="text-[11px] text-teal-900 font-semibold mb-1">📲 Want a Personalized Link for Your Clinic?</p>
+          <p class="text-[11px] text-teal-800 mb-2">Tap below to request a custom bookmark link pre-configured with your clinic letterhead & name:</p>
+          <button type="button" onclick="requestPersonalizedSetup()" class="w-full bg-green-600 hover:bg-green-700 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-sm transition">
+            Request Free Personalized Link on WhatsApp 💬
+          </button>
+        </div>
+
+        <!-- Hidden Admin Tool (Visible only when opened with ?admin=1) -->
+        <div id="admin-link-generator" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 mt-2">
+          <p class="text-[11px] text-amber-900 font-bold mb-1">🔑 Admin Mode: Generate Doctor Link</p>
+          <p class="text-[11px] text-amber-800 mb-2">Enter the doctor's clinic, name & Reg. No. above, then tap below to send their personalized link:</p>
+          <button type="button" onclick="sharePersonalizedDoctorLink()" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-sm transition">
+            Send Personalized Link to Doctor 💬
           </button>
         </div>
 
@@ -418,11 +428,13 @@
   </div>
 
   <script>
-    // Storage Keys
+    // Storage Keys & Configuration
     const STORAGE_KEY = 'obgyn_clinic_patients_v1';
     const SETTINGS_KEY = 'obgyn_clinic_settings_v1';
     const PROTOCOLS_KEY = 'obgyn_clinic_protocols_v1';
+    const ADMIN_KEY = 'obgyn_clinic_admin_v1';
     const APP_SHARE_URL = 'https://drclinicmanager.netlify.app/';
+    const COORDINATOR_WHATSAPP = '918149083490';
 
     const DEFAULT_PROTOCOLS = [
       {
@@ -462,12 +474,17 @@
     let activePatientId = null;
     let currentFilter = 'ALL';
 
-    // Auto-Apply Personalized Doctor Header from URL Parameters (?doc=...&clinic=...&reg=...)
+    // Auto-Apply Personalized Doctor Header & Check Admin Mode (?admin=1)
     function applyUrlPersonalization() {
       const params = new URLSearchParams(window.location.search);
       const urlDoc = params.get('doc');
       const urlClinic = params.get('clinic');
       const urlReg = params.get('reg');
+      const isAdmin = params.get('admin') === '1';
+
+      if (isAdmin) {
+        localStorage.setItem(ADMIN_KEY, '1');
+      }
 
       if (urlDoc || urlClinic || urlReg) {
         settings = {
@@ -476,7 +493,6 @@
           address: urlReg ? urlReg.trim() : settings.address
         };
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-        // Clean the URL bar after saving locally so bookmarks stay tidy
         if (window.history && window.history.replaceState) {
           window.history.replaceState({}, document.title, window.location.pathname);
         }
@@ -595,7 +611,22 @@
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
-    // Generate & Share Personalized Link with Specific Doctor's Name Pre-Loaded
+    // Doctor Action: Request Free Personalized Setup via WhatsApp
+    function requestPersonalizedSetup() {
+      const clinicVal = document.getElementById('s-clinic').value.trim();
+      const docVal = document.getElementById('s-doctor').value.trim();
+      const regVal = document.getElementById('s-address').value.trim();
+
+      const msg =
+        `Hello, please send me a free personalized link for *OB/GYN Clinic Manager* pre-configured with my clinic header:\n\n` +
+        `• *Doctor Name:* ${docVal && !docVal.includes('Consultant Gynecologist') ? docVal : '[Enter Doctor Name]'}\n` +
+        `• *Clinic Name:* ${clinicVal && !clinicVal.includes('OB/GYN Clinic & Maternity') ? clinicVal : '[Enter Clinic Name]'}\n` +
+        `• *Reg. No. / Address:* ${regVal && !regVal.includes('Tap \'Clinic Setup\'') ? regVal : '[Enter Reg. No. & Area]'}`;
+
+      window.open(`https://wa.me/${COORDINATOR_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    // Admin Action: Generate & Share Personalized Link with Specific Doctor's Name Pre-Loaded
     function sharePersonalizedDoctorLink() {
       const clinicVal = document.getElementById('s-clinic').value.trim();
       const docVal = document.getElementById('s-doctor').value.trim();
@@ -633,6 +664,16 @@
       document.getElementById('s-clinic').value = settings.clinic;
       document.getElementById('s-doctor').value = settings.doctor;
       document.getElementById('s-address').value = settings.address;
+
+      const isAdmin = localStorage.getItem(ADMIN_KEY) === '1';
+      if (isAdmin) {
+        document.getElementById('admin-link-generator').classList.remove('hidden');
+        document.getElementById('doctor-request-box').classList.add('hidden');
+      } else {
+        document.getElementById('admin-link-generator').classList.add('hidden');
+        document.getElementById('doctor-request-box').classList.remove('hidden');
+      }
+
       document.getElementById('settings-modal').classList.remove('hidden');
       document.getElementById('settings-modal').classList.add('flex');
     }
