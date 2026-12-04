@@ -253,7 +253,15 @@
                 <button type="button" onclick="addMedRow()" class="text-xs text-teal-700 hover:text-teal-900 font-semibold">+ Add Medicine</button>
               </div>
             </div>
-            <div id="med-rows" class="space-y-2">
+            <!-- Desktop Column Headers -->
+            <div class="hidden sm:grid sm:grid-cols-12 gap-2 text-[11px] font-semibold text-slate-500 mb-1 px-1">
+              <span class="col-span-5">Medicine / Brand Name</span>
+              <span class="col-span-2">Dose</span>
+              <span class="col-span-2">Timing</span>
+              <span class="col-span-2">Duration</span>
+              <span class="col-span-1"></span>
+            </div>
+            <div id="med-rows" class="space-y-2.5">
               <!-- Medicine inputs -->
             </div>
           </div>
@@ -938,17 +946,32 @@
       renderProtocolButtons();
     }
 
-    // Medicine Rows
+    // Medicine Rows (Mobile-Responsive with Clear Labels)
     function addMedRow(name = '', dose = '1-0-1', timing = 'After meals', days = '30 days') {
       const container = document.getElementById('med-rows');
       const row = document.createElement('div');
-      row.className = 'grid grid-cols-12 gap-2 items-center med-row';
+      row.className = 'bg-slate-50 border border-slate-200 rounded-xl p-2.5 sm:p-0 sm:bg-transparent sm:border-0 grid grid-cols-12 gap-2 items-center med-row';
       row.innerHTML = `
-        <input type="text" placeholder="Medicine / Supplement Name" value="${name}" class="col-span-5 text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 med-name" />
-        <input type="text" placeholder="1-0-1" value="${dose}" class="col-span-2 text-sm border border-slate-300 rounded-lg px-2 py-1.5 med-dose" />
-        <input type="text" placeholder="After meals" value="${timing}" class="col-span-3 text-sm border border-slate-300 rounded-lg px-2 py-1.5 med-timing" />
-        <input type="text" placeholder="30 days" value="${days}" class="col-span-1 text-sm border border-slate-300 rounded-lg px-1.5 py-1.5 med-days" />
-        <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-rose-500 hover:text-rose-700 font-bold text-center">&times;</button>
+        <div class="col-span-11 sm:col-span-5">
+          <label class="block sm:hidden text-[10px] font-semibold text-slate-500 mb-0.5">Medicine / Brand Name</label>
+          <input type="text" placeholder="Medicine / Supplement Name" value="${name}" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 med-name" />
+        </div>
+        <div class="col-span-1 sm:hidden flex justify-end pt-4">
+          <button type="button" onclick="this.closest('.med-row').remove()" class="text-rose-500 hover:text-rose-700 font-bold text-lg leading-none">&times;</button>
+        </div>
+        <div class="col-span-4 sm:col-span-2">
+          <label class="block sm:hidden text-[10px] font-semibold text-slate-500 mb-0.5">Dose</label>
+          <input type="text" placeholder="1-0-1" value="${dose}" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2 py-1.5 med-dose" />
+        </div>
+        <div class="col-span-4 sm:col-span-2">
+          <label class="block sm:hidden text-[10px] font-semibold text-slate-500 mb-0.5">Timing</label>
+          <input type="text" placeholder="After meals" value="${timing}" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2 py-1.5 med-timing" />
+        </div>
+        <div class="col-span-4 sm:col-span-2">
+          <label class="block sm:hidden text-[10px] font-semibold text-slate-500 mb-0.5">Duration</label>
+          <input type="text" placeholder="30 days" value="${days}" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-2 py-1.5 med-days" />
+        </div>
+        <button type="button" onclick="this.closest('.med-row').remove()" class="hidden sm:block col-span-1 text-rose-500 hover:text-rose-700 font-bold text-center">&times;</button>
       `;
       container.appendChild(row);
     }
