@@ -3,10 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OB/GYN Clinic Manager v2.3 — Paperless Maternity & Gynec EHR</title>
+  <title>OB/GYN Clinic Manager v2.3.1 — Paperless Maternity & Gynec EHR</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @media print {
+      @page {
+        size: A4;
+        margin: 8mm;
+      }
       body * { visibility: hidden; }
       #print-area, #print-area * { visibility: visible; }
       #print-area {
@@ -14,7 +18,7 @@
         left: 0;
         top: 0;
         width: 100%;
-        padding: 18px;
+        padding: 4px;
         background: white;
       }
       .no-print { display: none !important; }
@@ -1530,7 +1534,7 @@
       });
     }
 
-    // Print Complete 1-Page Paperless Maternity Summary Card (For Delivery / Hospital Admission)
+    // Print Complete 1-Page Paperless Maternity Summary Card (Strict 1-Page A4 Fit)
     function printFullAncCard() {
       const p = patients.find(x => x.id === activePatientId);
       if (!p) return;
@@ -1541,32 +1545,32 @@
 
       const flowRows = [...(p.visits || [])].reverse().map(v => `
         <tr class="border-b border-slate-200">
-          <td class="py-1.5 px-2">${formatDateIN(v.date)}</td>
-          <td class="py-1.5 px-2">${v.gaAtVisit || '-'}</td>
-          <td class="py-1.5 px-2">${v.wt ? v.wt + ' kg' : '-'}</td>
-          <td class="py-1.5 px-2">${v.bp || '-'}</td>
-          <td class="py-1.5 px-2">${v.hb || '-'}</td>
-          <td class="py-1.5 px-2">${v.tsh || '-'}</td>
-          <td class="py-1.5 px-2">${v.sugar || '-'}</td>
-          <td class="py-1.5 px-2">${v.fhr || '-'}</td>
+          <td class="py-1 px-1.5">${formatDateIN(v.date)}</td>
+          <td class="py-1 px-1.5">${v.gaAtVisit || '-'}</td>
+          <td class="py-1 px-1.5">${v.wt ? v.wt + ' kg' : '-'}</td>
+          <td class="py-1 px-1.5">${v.bp || '-'}</td>
+          <td class="py-1 px-1.5">${v.hb || '-'}</td>
+          <td class="py-1 px-1.5">${v.tsh || '-'}</td>
+          <td class="py-1 px-1.5">${v.sugar || '-'}</td>
+          <td class="py-1 px-1.5">${v.fhr || '-'}</td>
         </tr>
       `).join('');
 
       printArea.innerHTML = `
-        <div class="max-w-3xl mx-auto text-slate-900 text-xs">
-          <div class="border-b-2 border-teal-800 pb-2.5 mb-3 flex justify-between items-end">
+        <div class="max-w-3xl mx-auto text-slate-900 text-[11px] leading-snug">
+          <div class="border-b-2 border-teal-800 pb-1.5 mb-2 flex justify-between items-end break-inside-avoid">
             <div>
-              <h1 class="text-xl font-bold text-teal-800">${settings.clinic}</h1>
+              <h1 class="text-lg font-bold text-teal-800 leading-tight">${settings.clinic}</h1>
               <p class="font-semibold text-slate-700">${settings.doctor}</p>
-              <p class="text-[11px] text-slate-500">${settings.address}</p>
+              ${settings.address ? `<p class="text-[10px] text-slate-500">${settings.address}</p>` : ''}
             </div>
             <div class="text-right">
-              <span class="bg-teal-800 text-white px-2.5 py-0.5 rounded font-bold uppercase text-[10px]">Complete Antenatal Summary Card</span>
-              <p class="mt-1"><strong>Printed:</strong> ${formatDateIN(todayLocalYMD())} | <strong>ID:</strong> ${p.id}</p>
+              <span class="bg-teal-800 text-white px-2 py-0.5 rounded font-bold uppercase text-[9px]">Complete Antenatal Summary Card</span>
+              <p class="mt-0.5 text-[10px]"><strong>Printed:</strong> ${formatDateIN(todayLocalYMD())} | <strong>ID:</strong> ${p.id}</p>
             </div>
           </div>
 
-          <div class="bg-slate-50 border border-slate-300 rounded-lg p-3 mb-3 grid grid-cols-2 gap-1.5">
+          <div class="bg-slate-50 border border-slate-300 rounded-lg p-2 mb-2 grid grid-cols-2 gap-x-3 gap-y-1 break-inside-avoid">
             <div><strong>Patient Name:</strong> ${p.name} (${p.age} Yrs)</div>
             <div><strong>Mobile:</strong> ${p.phone || '-'} | <strong>Blood Grp:</strong> ${p.blood || '-'} (Husb: ${card.husbBlood || '-'})</div>
             <div><strong>Obstetric Score:</strong> ${p.gpla || '-'} | <strong>LMP:</strong> ${formatDateIN(p.lmp)} (${p.cycle || 28}d)</div>
@@ -1575,14 +1579,14 @@
             ${alerts.length ? `<div class="col-span-2 text-rose-700 font-bold"><strong>Risk Flags:</strong> ${alerts.join(' | ')}</div>` : ''}
           </div>
 
-          <div class="grid grid-cols-2 gap-3 mb-3">
-            <div class="border border-slate-300 rounded-lg p-2.5">
-              <h2 class="font-bold uppercase text-[11px] text-teal-900 mb-1">Baseline ANC Serology & Vaccines</h2>
-              <p class="mb-1"><strong>Screening:</strong> ${card.serology || '-'}</p>
+          <div class="grid grid-cols-2 gap-2 mb-2 break-inside-avoid">
+            <div class="border border-slate-300 rounded-lg p-2">
+              <h2 class="font-bold uppercase text-[10px] text-teal-900 mb-0.5">Baseline ANC Serology & Vaccines</h2>
+              <p class="mb-0.5"><strong>Screening:</strong> ${card.serology || '-'}</p>
               <p><strong>Tdap/TT 1:</strong> ${formatDateIN(card.tt1)} | <strong>TT 2:</strong> ${formatDateIN(card.tt2)} | <strong>Anti-D:</strong> ${formatDateIN(card.antiD)}</p>
             </div>
-            <div class="border border-slate-300 rounded-lg p-2.5 space-y-0.5">
-              <h2 class="font-bold uppercase text-[11px] text-teal-900 mb-1">Ultrasound Scan Summary</h2>
+            <div class="border border-slate-300 rounded-lg p-2 space-y-0.5">
+              <h2 class="font-bold uppercase text-[10px] text-teal-900 mb-0.5">Ultrasound Scan Summary</h2>
               <p><strong>Dating:</strong> ${card.usgDating || '-'}</p>
               <p><strong>NT/NB:</strong> ${card.usgNt || '-'}</p>
               <p><strong>TIFFA:</strong> ${card.usgTiffa || '-'}</p>
@@ -1590,28 +1594,28 @@
             </div>
           </div>
 
-          <div class="mb-6">
-            <h2 class="font-bold uppercase text-[11px] text-teal-900 mb-1">Longitudinal ANC Vitals & Lab Flowsheet</h2>
-            <table class="w-full text-[11px] text-left border border-slate-300">
+          <div class="mb-3">
+            <h2 class="font-bold uppercase text-[10px] text-teal-900 mb-1">Longitudinal ANC Vitals & Lab Flowsheet</h2>
+            <table class="w-full text-[10px] text-left border border-slate-300">
               <thead>
                 <tr class="bg-slate-100 border-b border-slate-300">
-                  <th class="py-1.5 px-2">Date</th>
-                  <th class="py-1.5 px-2">GA</th>
-                  <th class="py-1.5 px-2">Wt</th>
-                  <th class="py-1.5 px-2">BP</th>
-                  <th class="py-1.5 px-2">Hb</th>
-                  <th class="py-1.5 px-2">TSH</th>
-                  <th class="py-1.5 px-2">OGTT</th>
-                  <th class="py-1.5 px-2">FH / FHR</th>
+                  <th class="py-1 px-1.5">Date</th>
+                  <th class="py-1 px-1.5">GA</th>
+                  <th class="py-1 px-1.5">Wt</th>
+                  <th class="py-1 px-1.5">BP</th>
+                  <th class="py-1 px-1.5">Hb</th>
+                  <th class="py-1 px-1.5">TSH</th>
+                  <th class="py-1 px-1.5">OGTT</th>
+                  <th class="py-1 px-1.5">FH / FHR</th>
                 </tr>
               </thead>
-              <tbody>${flowRows || '<tr><td colspan="8" class="py-2 px-2 text-slate-400">No visits recorded.</td></tr>'}</tbody>
+              <tbody>${flowRows || '<tr><td colspan="8" class="py-1.5 px-2 text-slate-400">No visits recorded.</td></tr>'}</tbody>
             </table>
           </div>
 
-          <div class="flex justify-between items-end pt-6">
-            <span class="text-slate-400">Generated from Clinic Digital Records</span>
-            <div class="border-t border-slate-400 w-44 pt-1 text-center font-semibold">${settings.doctor}</div>
+          <div class="flex justify-between items-end pt-3 break-inside-avoid">
+            <span class="text-[10px] text-slate-400">Generated from Clinic Digital Records</span>
+            <div class="border-t border-slate-400 w-44 pt-1 text-center font-semibold text-[11px]">${settings.doctor}</div>
           </div>
         </div>
       `;
