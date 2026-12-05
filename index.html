@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OB/GYN Clinic Manager v2.2 — Personalized Clinical EHR</title>
+  <title>OB/GYN Clinic Manager v2.3 — Paperless Maternity & Gynec EHR</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @media print {
@@ -14,7 +14,7 @@
         left: 0;
         top: 0;
         width: 100%;
-        padding: 20px;
+        padding: 18px;
         background: white;
       }
       .no-print { display: none !important; }
@@ -32,14 +32,14 @@
       <span class="text-[11px] font-bold uppercase tracking-widest text-teal-700 bg-teal-50 px-3 py-1 rounded-full">Invite-Only Clinical Utility</span>
       <h1 class="text-xl font-extrabold text-slate-900 mt-3">OB/GYN Clinic & ANC Manager</h1>
       <p class="text-xs text-slate-600 mt-2 leading-relaxed">
-        This digital OPD & ANC management system is provided exclusively via personalized clinic invitation links pre-configured with your clinic letterhead and registration details.
+        This digital paperless OPD & ANC management system is provided exclusively via personalized clinic invitation links pre-configured with your clinic letterhead and registration details.
       </p>
 
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 my-5 text-left text-xs text-slate-700 space-y-1.5">
         <p class="font-bold text-slate-800">Included in Your Personalized Setup:</p>
+        <p>✓ Complete Paperless ANC Card (Serology, 4-Scan USG Log, Tdap/Anti-D)</p>
         <p>✓ Pre-configured A4 Prescription, Lab Requisition & Receipt Header</p>
         <p>✓ Automated LMP & USG-Corrected EDD + High-Risk / Rh Alerts</p>
-        <p>✓ ANC Vitals, Weight Gain & Lab Flowsheet + Due Follow-up Queue</p>
         <p>✓ 100% Local Browser Privacy (Zero Cloud Storage)</p>
       </div>
 
@@ -97,7 +97,7 @@
           class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg mb-2 focus:outline-none focus:ring-2 focus:ring-teal-500"
         />
 
-        <!-- Quick Filter Pills (Including Due Follow-Ups Queue) -->
+        <!-- Quick Filter Pills -->
         <div class="flex flex-wrap gap-1.5 mb-3 text-[11px]">
           <button onclick="setFilter('ALL')" id="filter-ALL" class="filter-pill px-2.5 py-1 rounded-full font-semibold bg-teal-600 text-white">All</button>
           <button onclick="setFilter('ANC')" id="filter-ANC" class="filter-pill px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-600">Pregnant (ANC)</button>
@@ -119,7 +119,7 @@
           <div class="text-4xl mb-3">🩺</div>
           <h3 class="text-lg font-bold text-slate-700">Select or Register a Patient</h3>
           <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">
-            100% local privacy. Supports LMP & USG-Corrected EDD, High-Risk & Rh-Negative Alerts, ANC Weight Gain & Lab Flowsheets, Lab Requisitions, Custom Rx Kits, and WhatsApp Follow-Ups.
+            Paperless OB/GYN Chart: Stores Baseline Serology, 4-Scan USG Log, Tdap/Anti-D Dates, ANC Vitals/Weight Gain Flowsheets, Lab Requisitions & Prescriptions locally on your device.
           </p>
           <button onclick="openNewPatientModal()" class="mt-4 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">
             + Register First Patient
@@ -140,7 +140,10 @@
                 <p id="pt-meta" class="text-sm text-slate-600 mt-1"></p>
                 <p id="pt-gynec-meta" class="text-xs text-slate-500 mt-0.5"></p>
               </div>
-              <div class="flex gap-2">
+              <div class="flex flex-wrap gap-2">
+                <button onclick="printFullAncCard()" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg font-semibold shadow-sm">
+                  🖨️ Full ANC Card
+                </button>
                 <button onclick="editCurrentPatient()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-medium">Edit Info</button>
                 <button onclick="deleteCurrentPatient()" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 px-3 py-1.5 rounded-lg font-medium">Delete</button>
               </div>
@@ -180,6 +183,86 @@
               <span>🔔</span>
               <span id="milestone-text" class="font-medium"></span>
             </div>
+          </div>
+
+          <!-- Paperless Maternity Record: Baseline Serology, 4-Scan USG Log & Vaccines -->
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="font-bold text-slate-800 text-base">🗂️ Paperless ANC Card (Serology, 4-Scan USG Log & Vaccines)</h3>
+                <p class="text-[11px] text-slate-500">Eliminates hard-copy file — update once when patient shows reports</p>
+              </div>
+              <button type="button" onclick="togglePaperlessEditor()" id="toggle-anc-card-btn" class="text-xs bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 px-3 py-1.5 rounded-lg font-semibold">
+                ✏️ Update Reports / Scans
+              </button>
+            </div>
+
+            <!-- Read-Only Summary View of Paperless Card -->
+            <div id="paperless-summary-view" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-1">
+                <p class="font-bold text-slate-700 uppercase text-[10px] tracking-wider">Baseline Serology & Husband Blood Grp</p>
+                <p id="sum-serology" class="text-slate-700 leading-relaxed">Not updated yet.</p>
+                <p class="font-bold text-slate-700 uppercase text-[10px] tracking-wider pt-1.5">Vaccines & Anti-D</p>
+                <p id="sum-vaccines" class="text-slate-700">Not updated yet.</p>
+              </div>
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-1">
+                <p class="font-bold text-slate-700 uppercase text-[10px] tracking-wider">Ultrasound Scan Log</p>
+                <div id="sum-scans" class="text-slate-700 space-y-1">No scans logged yet.</div>
+              </div>
+            </div>
+
+            <!-- Inline Editable Form for Paperless Card -->
+            <form id="paperless-edit-form" onsubmit="savePaperlessCard(event)" class="hidden mt-3 pt-3 border-t border-slate-200 space-y-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">Husband Blood Group</label>
+                  <input type="text" id="pc-husb-blood" placeholder="e.g., B+ (Imp if Rh Neg)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block font-semibold text-slate-600 mb-1">Baseline ANC Panel (HIV / HBsAg / VDRL / Rubella / HPLC / Urine)</label>
+                  <input type="text" id="pc-serology" placeholder="e.g., HIV/HBsAg/VDRL: Non-Reactive | HPLC: Normal | Urine: NAD" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">Tdap / TT Dose 1 Date</label>
+                  <input type="date" id="pc-tt1" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">TT Dose 2 / Booster Date</label>
+                  <input type="date" id="pc-tt2" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">Anti-D Injection Date (If Rh-)</label>
+                  <input type="date" id="pc-antid" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-indigo-50/50 p-3 rounded-xl border border-indigo-100">
+                <div>
+                  <label class="block font-semibold text-indigo-950 mb-1">1. Dating / Viability Scan (6–9w)</label>
+                  <input type="text" id="pc-usg-dating" placeholder="Date, CRL/GA, Cardiac Activity" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-indigo-950 mb-1">2. NT / NB + Dual Marker (11–13w)</label>
+                  <input type="text" id="pc-usg-nt" placeholder="Date, NT mm, NB present, Low/High Risk" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-indigo-950 mb-1">3. TIFFA / Anomaly Scan (18–21w)</label>
+                  <input type="text" id="pc-usg-tiffa" placeholder="Date, No gross anomaly, Placenta, Cx length" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-indigo-950 mb-1">4. Growth / Doppler Scan (32–36w)</label>
+                  <input type="text" id="pc-usg-growth" placeholder="Date, EFW, AFI, Doppler, Presentation" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                </div>
+              </div>
+
+              <div class="flex justify-end gap-2">
+                <button type="button" onclick="togglePaperlessEditor(false)" class="px-3 py-1.5 text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+                <button type="submit" class="px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg">Save ANC Card</button>
+              </div>
+            </form>
           </div>
 
           <!-- ANC Vitals & Lab Flowsheet Grid -->
@@ -368,7 +451,7 @@
     </main>
   </div>
 
-  <!-- Printable A4 Prescription / Lab Slip / Receipt Container -->
+  <!-- Printable A4 Prescription / Lab Slip / Receipt / Full ANC Card Container -->
   <div id="print-area" class="hidden"></div>
 
   <!-- Patient Registration / Edit Modal -->
@@ -719,6 +802,69 @@
       return alerts;
     }
 
+    // Paperless ANC Card Render & Inline Save
+    function renderPaperlessCard(p) {
+      const card = p.ancCard || {};
+      const serParts = [];
+      if (card.husbBlood) serParts.push(`Husband Grp: ${card.husbBlood}`);
+      if (card.serology) serParts.push(card.serology);
+      document.getElementById('sum-serology').textContent = serParts.length ? serParts.join(' • ') : 'Not updated yet.';
+
+      const vacParts = [];
+      if (card.tt1) vacParts.push(`TT/Tdap 1: ${formatDateIN(card.tt1)}`);
+      if (card.tt2) vacParts.push(`TT 2: ${formatDateIN(card.tt2)}`);
+      if (card.antiD) vacParts.push(`Anti-D: ${formatDateIN(card.antiD)}`);
+      document.getElementById('sum-vaccines').textContent = vacParts.length ? vacParts.join(' | ') : 'Not updated yet.';
+
+      const scanList = [];
+      if (card.usgDating) scanList.push(`<p>• <strong>Dating:</strong> ${card.usgDating}</p>`);
+      if (card.usgNt) scanList.push(`<p>• <strong>NT/NB:</strong> ${card.usgNt}</p>`);
+      if (card.usgTiffa) scanList.push(`<p>• <strong>TIFFA:</strong> ${card.usgTiffa}</p>`);
+      if (card.usgGrowth) scanList.push(`<p>• <strong>Growth/Doppler:</strong> ${card.usgGrowth}</p>`);
+      document.getElementById('sum-scans').innerHTML = scanList.length ? scanList.join('') : 'No scans logged yet.';
+
+      // Populate edit inputs
+      document.getElementById('pc-husb-blood').value = card.husbBlood || '';
+      document.getElementById('pc-serology').value = card.serology || '';
+      document.getElementById('pc-tt1').value = card.tt1 || '';
+      document.getElementById('pc-tt2').value = card.tt2 || '';
+      document.getElementById('pc-antid').value = card.antiD || '';
+      document.getElementById('pc-usg-dating').value = card.usgDating || '';
+      document.getElementById('pc-usg-nt').value = card.usgNt || '';
+      document.getElementById('pc-usg-tiffa').value = card.usgTiffa || '';
+      document.getElementById('pc-usg-growth').value = card.usgGrowth || '';
+    }
+
+    function togglePaperlessEditor(forceState = null) {
+      const form = document.getElementById('paperless-edit-form');
+      const shouldOpen = forceState !== null ? forceState : form.classList.contains('hidden');
+      if (shouldOpen) {
+        form.classList.remove('hidden');
+      } else {
+        form.classList.add('hidden');
+      }
+    }
+
+    function savePaperlessCard(e) {
+      e.preventDefault();
+      const p = patients.find(x => x.id === activePatientId);
+      if (!p) return;
+      p.ancCard = {
+        husbBlood: document.getElementById('pc-husb-blood').value.trim(),
+        serology: document.getElementById('pc-serology').value.trim(),
+        tt1: document.getElementById('pc-tt1').value,
+        tt2: document.getElementById('pc-tt2').value,
+        antiD: document.getElementById('pc-antid').value,
+        usgDating: document.getElementById('pc-usg-dating').value.trim(),
+        usgNt: document.getElementById('pc-usg-nt').value.trim(),
+        usgTiffa: document.getElementById('pc-usg-tiffa').value.trim(),
+        usgGrowth: document.getElementById('pc-usg-growth').value.trim()
+      };
+      persistPatients();
+      renderPaperlessCard(p);
+      togglePaperlessEditor(false);
+    }
+
     // Pre-Pregnancy BMI & Gestational Weight Gain Target
     function renderBmiAndWeightTarget(p) {
       const banner = document.getElementById('bmi-banner');
@@ -828,9 +974,9 @@
         `Hello *${docVal}*,\n\n` +
         `Here is your exclusive, personalized link for *OB/GYN Clinic & ANC Manager* pre-configured with your clinic letterhead:\n` +
         `👉 ${personalizedLink}\n\n` +
-        `✅ *Ready for Your OPD:* Opens directly with your clinic header for A4 prescriptions, Lab/USG requisition slips & fee receipts.\n` +
+        `✅ *Paperless Maternity & Gynec EHR:* Stores Baseline ANC Serology, 4-Scan USG Log, Tdap/Anti-D dates & full 1-click ANC Summary Cards.\n` +
         `✅ *100% Local Data Privacy:* All patient records stay strictly on your own phone/PC—nothing is stored on any server.\n` +
-        `✅ *OB/GYN Built-in:* Auto-calculates LMP & USG-Corrected EDD, Rh/PIH/Anemia alerts, ANC Vitals/Weight Gain Flowsheets, Custom Rx Kits, and Due Follow-up reminders.`;
+        `✅ *OB/GYN Built-in:* Auto-calculates LMP & USG-Corrected EDD, Rh/PIH/Anemia alerts, ANC Vitals/Weight Gain Flowsheets, Lab Requisitions & Due Follow-up reminders.`;
 
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
@@ -1020,6 +1166,7 @@
         const newPatient = {
           id: 'PT-' + Date.now().toString().slice(-5),
           ...data,
+          ancCard: {},
           visits: []
         };
         patients.unshift(newPatient);
@@ -1094,6 +1241,8 @@
       document.getElementById('pt-ga').textContent = ob.ga;
 
       renderBmiAndWeightTarget(p);
+      renderPaperlessCard(p);
+      togglePaperlessEditor(false);
 
       const milestone = getTrimesterMilestone(ob.weeks);
       const mBox = document.getElementById('milestone-box');
@@ -1381,6 +1530,96 @@
       });
     }
 
+    // Print Complete 1-Page Paperless Maternity Summary Card (For Delivery / Hospital Admission)
+    function printFullAncCard() {
+      const p = patients.find(x => x.id === activePatientId);
+      if (!p) return;
+      const ob = calculateObstetrics(p);
+      const card = p.ancCard || {};
+      const alerts = getPatientRiskAlerts(p);
+      const printArea = document.getElementById('print-area');
+
+      const flowRows = [...(p.visits || [])].reverse().map(v => `
+        <tr class="border-b border-slate-200">
+          <td class="py-1.5 px-2">${formatDateIN(v.date)}</td>
+          <td class="py-1.5 px-2">${v.gaAtVisit || '-'}</td>
+          <td class="py-1.5 px-2">${v.wt ? v.wt + ' kg' : '-'}</td>
+          <td class="py-1.5 px-2">${v.bp || '-'}</td>
+          <td class="py-1.5 px-2">${v.hb || '-'}</td>
+          <td class="py-1.5 px-2">${v.tsh || '-'}</td>
+          <td class="py-1.5 px-2">${v.sugar || '-'}</td>
+          <td class="py-1.5 px-2">${v.fhr || '-'}</td>
+        </tr>
+      `).join('');
+
+      printArea.innerHTML = `
+        <div class="max-w-3xl mx-auto text-slate-900 text-xs">
+          <div class="border-b-2 border-teal-800 pb-2.5 mb-3 flex justify-between items-end">
+            <div>
+              <h1 class="text-xl font-bold text-teal-800">${settings.clinic}</h1>
+              <p class="font-semibold text-slate-700">${settings.doctor}</p>
+              <p class="text-[11px] text-slate-500">${settings.address}</p>
+            </div>
+            <div class="text-right">
+              <span class="bg-teal-800 text-white px-2.5 py-0.5 rounded font-bold uppercase text-[10px]">Complete Antenatal Summary Card</span>
+              <p class="mt-1"><strong>Printed:</strong> ${formatDateIN(todayLocalYMD())} | <strong>ID:</strong> ${p.id}</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-300 rounded-lg p-3 mb-3 grid grid-cols-2 gap-1.5">
+            <div><strong>Patient Name:</strong> ${p.name} (${p.age} Yrs)</div>
+            <div><strong>Mobile:</strong> ${p.phone || '-'} | <strong>Blood Grp:</strong> ${p.blood || '-'} (Husb: ${card.husbBlood || '-'})</div>
+            <div><strong>Obstetric Score:</strong> ${p.gpla || '-'} | <strong>LMP:</strong> ${formatDateIN(p.lmp)} (${p.cycle || 28}d)</div>
+            <div><strong>EDD (${ob.source || 'Est'}):</strong> ${ob.edd} | <strong>Current GA:</strong> ${ob.ga}</div>
+            <div class="col-span-2"><strong>Past / Surgical History:</strong> ${p.history || 'Nil significant'}</div>
+            ${alerts.length ? `<div class="col-span-2 text-rose-700 font-bold"><strong>Risk Flags:</strong> ${alerts.join(' | ')}</div>` : ''}
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            <div class="border border-slate-300 rounded-lg p-2.5">
+              <h2 class="font-bold uppercase text-[11px] text-teal-900 mb-1">Baseline ANC Serology & Vaccines</h2>
+              <p class="mb-1"><strong>Screening:</strong> ${card.serology || '-'}</p>
+              <p><strong>Tdap/TT 1:</strong> ${formatDateIN(card.tt1)} | <strong>TT 2:</strong> ${formatDateIN(card.tt2)} | <strong>Anti-D:</strong> ${formatDateIN(card.antiD)}</p>
+            </div>
+            <div class="border border-slate-300 rounded-lg p-2.5 space-y-0.5">
+              <h2 class="font-bold uppercase text-[11px] text-teal-900 mb-1">Ultrasound Scan Summary</h2>
+              <p><strong>Dating:</strong> ${card.usgDating || '-'}</p>
+              <p><strong>NT/NB:</strong> ${card.usgNt || '-'}</p>
+              <p><strong>TIFFA:</strong> ${card.usgTiffa || '-'}</p>
+              <p><strong>Growth/Doppler:</strong> ${card.usgGrowth || '-'}</p>
+            </div>
+          </div>
+
+          <div class="mb-6">
+            <h2 class="font-bold uppercase text-[11px] text-teal-900 mb-1">Longitudinal ANC Vitals & Lab Flowsheet</h2>
+            <table class="w-full text-[11px] text-left border border-slate-300">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-300">
+                  <th class="py-1.5 px-2">Date</th>
+                  <th class="py-1.5 px-2">GA</th>
+                  <th class="py-1.5 px-2">Wt</th>
+                  <th class="py-1.5 px-2">BP</th>
+                  <th class="py-1.5 px-2">Hb</th>
+                  <th class="py-1.5 px-2">TSH</th>
+                  <th class="py-1.5 px-2">OGTT</th>
+                  <th class="py-1.5 px-2">FH / FHR</th>
+                </tr>
+              </thead>
+              <tbody>${flowRows || '<tr><td colspan="8" class="py-2 px-2 text-slate-400">No visits recorded.</td></tr>'}</tbody>
+            </table>
+          </div>
+
+          <div class="flex justify-between items-end pt-6">
+            <span class="text-slate-400">Generated from Clinic Digital Records</span>
+            <div class="border-t border-slate-400 w-44 pt-1 text-center font-semibold">${settings.doctor}</div>
+          </div>
+        </div>
+      `;
+      printArea.classList.remove('hidden');
+      window.print();
+      printArea.classList.add('hidden');
+    }
+
     // WhatsApp Patient Summary
     function whatsappSavedVisit(ptId, visitId) {
       const p = patients.find(x => x.id === ptId);
@@ -1604,7 +1843,7 @@
       printArea.classList.add('hidden');
     }
 
-    // Backup & Restore (Includes Custom Protocols)
+    // Backup & Restore (Includes Custom Protocols & Paperless ANC Cards)
     function exportBackup() {
       const payload = {
         exportedAt: new Date().toISOString(),
