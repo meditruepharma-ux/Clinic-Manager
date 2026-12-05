@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="OB/GYN Clinic" />
   <link rel="manifest" href="./manifest.json" />
-  <title>OB/GYN Clinic Manager v2.5 — Desktop & Mobile Clinical EHR</title>
+  <title>OB/GYN Clinic Manager v2.6 — Device-Locked Clinical EHR</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @media print {
@@ -33,34 +33,90 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen">
 
-  <!-- Invite-Only Lock Screen (Shown only to uninvited visitors without a personalized link) -->
+  <!-- Invite-Only & Device-Locked Access Screen -->
   <div id="invite-lock-screen" class="hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-teal-900 via-teal-800 to-slate-900">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-7 text-center">
-      <div class="w-14 h-14 bg-teal-50 text-teal-700 rounded-2xl flex items-center justify-center text-2xl font-extrabold mx-auto mb-4 border border-teal-200">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 text-center">
+      <div class="w-12 h-12 bg-teal-50 text-teal-700 rounded-2xl flex items-center justify-center text-2xl font-extrabold mx-auto mb-3 border border-teal-200">
         🔒
       </div>
-      <span class="text-[11px] font-bold uppercase tracking-widest text-teal-700 bg-teal-50 px-3 py-1 rounded-full">Invite-Only Clinical Software</span>
-      <h1 class="text-xl font-extrabold text-slate-900 mt-3">OB/GYN Clinic & ANC Manager</h1>
-      <p class="text-xs text-slate-600 mt-2 leading-relaxed">
-        This installable PC & mobile clinical software is provided exclusively via personalized clinic invitation links pre-configured with your clinic letterhead and registration details.
+      <span class="text-[10px] font-bold uppercase tracking-widest text-teal-700 bg-teal-50 px-3 py-1 rounded-full">Device-Locked Clinical Software</span>
+      <h1 class="text-lg font-extrabold text-slate-900 mt-2">OB/GYN Clinic & ANC Manager</h1>
+      <p class="text-xs text-slate-600 mt-1">
+        Enter your clinic details below to request a device-locked Activation Key on WhatsApp.
       </p>
 
-      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 my-5 text-left text-xs text-slate-700 space-y-1.5">
-        <p class="font-bold text-slate-800">Included in Your Personalized Setup:</p>
-        <p>✓ Installable Standalone Desktop & Phone App (No Address Bar)</p>
-        <p>✓ Complete Paperless ANC Card (Serology, 4-Scan USG Log, Tdap/Anti-D)</p>
-        <p>✓ Automated LMP & USG-Corrected EDD + High-Risk / Rh Alerts</p>
-        <p>✓ 100% Local Browser Privacy (Zero Cloud Storage)</p>
+      <div class="bg-slate-100 border border-slate-200 rounded-lg px-3 py-1.5 my-3 flex items-center justify-between text-[11px]">
+        <span class="text-slate-500 font-medium">Your Device Request ID:</span>
+        <span id="lock-device-id" class="font-mono font-extrabold text-teal-800">DEV-000000</span>
       </div>
 
-      <button onclick="requestInviteAccess()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold text-sm py-3 px-4 rounded-xl shadow-md transition">
-        Request Free Clinic Access on WhatsApp 💬
-      </button>
-      <p class="text-[11px] text-slate-400 mt-3">Already received a personalized link? Please open it directly from your WhatsApp chat.</p>
+      <!-- Step 1: Doctor Enters Details & Requests Approval -->
+      <form onsubmit="requestInviteAccess(event)" class="space-y-2.5 text-left text-xs mb-4">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-0.5">Doctor Name & Qualifications *</label>
+          <input type="text" id="req-doctor" required placeholder="e.g., Dr. Sneha Wani, MBBS, DGO" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-0.5">Clinic / Hospital Name *</label>
+          <input type="text" id="req-clinic" required placeholder="e.g., Wani Maternity & Gynec Clinic" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-0.5">MMC Reg. No. & Area *</label>
+          <input type="text" id="req-reg" required placeholder="e.g., Reg: MMC-54321 | Wakad, Pune" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold text-xs py-2.5 px-4 rounded-xl shadow-md transition">
+          Step 1: Request Approval on WhatsApp 💬
+        </button>
+      </form>
+
+      <!-- Step 2: Enter Received Activation Key -->
+      <div class="border-t border-slate-200 pt-3.5 text-left">
+        <label class="block text-[11px] font-bold text-slate-700 mb-1">Step 2: Paste Received Activation Key</label>
+        <div class="flex gap-2">
+          <input type="text" id="activation-key-input" placeholder="Paste key from WhatsApp..." class="flex-1 text-xs font-mono border border-slate-300 rounded-lg px-2.5 py-2" />
+          <button type="button" onclick="activateWithKey()" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-3.5 py-2 rounded-lg">
+            Unlock
+          </button>
+        </div>
+        <p id="activation-error" class="hidden text-[11px] text-rose-600 font-semibold mt-1"></p>
+      </div>
     </div>
   </div>
 
-  <!-- Main Application Shell (Unlocked via Personalized Link or Admin) -->
+  <!-- Admin 1-Tap Approval Popup Modal -->
+  <div id="admin-approval-modal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border-2 border-teal-600">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="bg-amber-100 text-amber-800 text-xs font-extrabold px-2.5 py-0.5 rounded-full">🔔 Approval Request</span>
+        </div>
+        <button onclick="closeApprovalModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+
+      <h3 class="text-base font-extrabold text-slate-900 mb-2">New Doctor Access Request</h3>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-1.5 mb-4">
+        <p><strong>Doctor:</strong> <span id="appr-doc" class="text-slate-900"></span></p>
+        <p><strong>Clinic:</strong> <span id="appr-clinic" class="text-slate-900"></span></p>
+        <p><strong>Reg. / Area:</strong> <span id="appr-reg" class="text-slate-900"></span></p>
+        <p><strong>Device ID:</strong> <span id="appr-dev" class="font-mono font-bold text-teal-800"></span></p>
+      </div>
+
+      <p class="text-[11px] text-slate-500 mb-4">
+        Approving generates a device-locked Activation Key that works <strong>only</strong> on this doctor's device and locks her clinic letterhead permanently.
+      </p>
+
+      <div class="flex gap-2">
+        <button type="button" onclick="closeApprovalModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2.5 rounded-xl">
+          Reject / Ignore
+        </button>
+        <button type="button" onclick="approveAndSendKey()" class="flex-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl shadow-md">
+          ✅ Approve & Send Key on WhatsApp
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Application Shell -->
   <div id="app-shell" class="hidden">
     <!-- Top Navigation -->
     <header class="bg-teal-700 text-white shadow-md no-print">
@@ -80,7 +136,7 @@
           <button id="install-app-btn" onclick="triggerInstallApp()" class="hidden bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-3 py-1.5 rounded-lg shadow-sm transition">
             📲 Install App
           </button>
-          <button onclick="openSettings()" class="bg-teal-800 hover:bg-teal-900 px-3 py-1.5 rounded-lg font-medium transition">⚙️ Clinic Setup</button>
+          <button onclick="openSettings()" class="bg-teal-800 hover:bg-teal-900 px-3 py-1.5 rounded-lg font-medium transition">⚙️ Clinic Info</button>
           <button onclick="exportBackup()" class="bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg font-medium transition">⬇️ Backup</button>
           <label class="bg-teal-600 hover:bg-teal-500 px-3 py-1.5 rounded-lg font-medium cursor-pointer transition">
             ⬆️ Restore
@@ -569,54 +625,52 @@
     </div>
   </div>
 
-  <!-- Clinic Settings & Personalized Doctor Link Modal -->
+  <!-- Clinic Settings Modal (Read-Only for Approved Doctors, Editable in Admin Mode) -->
   <div id="settings-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50 no-print overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 my-8">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
-        <h3 class="font-bold text-lg text-slate-800">Clinic Header Setup</h3>
+        <h3 class="font-bold text-lg text-slate-800">Verified Clinic Header</h3>
         <button onclick="closeSettings()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
       </div>
       <form onsubmit="saveSettings(event)" class="space-y-3">
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">Clinic / Hospital Name</label>
-          <input type="text" id="s-clinic" required placeholder="e.g., Patil Maternity & Gynec Clinic" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+          <input type="text" id="s-clinic" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 disabled:bg-slate-100 disabled:text-slate-600" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">Doctor Name & Qualifications</label>
-          <input type="text" id="s-doctor" required placeholder="e.g., Dr. Harshada Patil, MBBS, DGO" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+          <input type="text" id="s-doctor" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 disabled:bg-slate-100 disabled:text-slate-600" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">Reg. No. & Contact / Address</label>
-          <input type="text" id="s-address" required placeholder="e.g., Reg. No: MMC-54321 | PCMC, Pune" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+          <input type="text" id="s-address" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 disabled:bg-slate-100 disabled:text-slate-600" />
         </div>
 
-        <!-- Hidden Admin Tool (Visible only when opened with ?admin=1) -->
-        <div id="admin-link-generator" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 mt-2">
-          <p class="text-[11px] text-amber-900 font-bold mb-1">🔑 Admin Mode: Generate Doctor Invite Link</p>
-          <p class="text-[11px] text-amber-800 mb-2">Enter the doctor's clinic, name & Reg. No. above, then tap below to send their exclusive unlock link:</p>
-          <button type="button" onclick="sharePersonalizedDoctorLink()" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-sm transition">
-            Send Exclusive Invite Link on WhatsApp 💬
-          </button>
-        </div>
+        <p id="locked-header-note" class="hidden text-[11px] text-teal-800 bg-teal-50 border border-teal-200 rounded-lg p-2.5">
+          🔒 This clinic letterhead is device-locked to your registration. To update details, contact support on WhatsApp.
+        </p>
 
         <div class="flex justify-end gap-2 pt-3 border-t">
-          <button type="button" onclick="closeSettings()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
-          <button type="submit" class="px-4 py-2 text-sm bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg">Save Changes</button>
+          <button type="button" onclick="closeSettings()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Close</button>
+          <button type="submit" id="save-settings-btn" class="px-4 py-2 text-sm bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg">Save Changes</button>
         </div>
       </form>
     </div>
   </div>
 
   <script>
-    // Storage Keys & Configuration
+    // Storage Keys & Security Salt
     const STORAGE_KEY = 'obgyn_clinic_patients_v1';
     const SETTINGS_KEY = 'obgyn_clinic_settings_v1';
     const PROTOCOLS_KEY = 'obgyn_clinic_protocols_v1';
     const ADMIN_KEY = 'obgyn_clinic_admin_v1';
     const UNLOCKED_KEY = 'obgyn_clinic_unlocked_v1';
+    const DEVICE_ID_KEY = 'obgyn_clinic_device_id_v1';
     const APP_SHARE_URL = 'https://drclinicmanager.netlify.app/';
     const COORDINATOR_WHATSAPP = '918149083490';
+    const LICENSE_SALT = 'MEDITRUE-OBGYN-2026-LOCK';
     let deferredInstallPrompt = null;
+    let pendingApprovalPayload = null;
 
     // Register Service Worker for Standalone Desktop & Mobile Installation
     if ('serviceWorker' in navigator) {
@@ -647,6 +701,39 @@
       } else {
         alert('To install on PC or Phone: Click the Install icon in the right corner of your browser address bar, or open browser Menu (⋮) -> "Install OB/GYN Clinic Manager" / "Add to Home Screen".');
       }
+    }
+
+    // Generate or Fetch Permanent Device Request ID
+    function getDeviceId() {
+      let devId = localStorage.getItem(DEVICE_ID_KEY);
+      if (!devId) {
+        const rand = Math.floor(100000 + Math.random() * 900000);
+        devId = `DEV-${rand}`;
+        localStorage.setItem(DEVICE_ID_KEY, devId);
+      }
+      return devId;
+    }
+
+    // Deterministic Device-Bound Signature Generator
+    function computeDeviceSignature(devId, doc, clinic, reg) {
+      const raw = `${LICENSE_SALT}|${devId.trim().toUpperCase()}|${doc.trim().toLowerCase()}|${clinic.trim().toLowerCase()}|${reg.trim().toLowerCase()}`;
+      let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+      for (let i = 0; i < raw.length; i++) {
+        const ch = raw.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36).toUpperCase();
+    }
+
+    function encodeBase64Unicode(str) {
+      return btoa(unescape(encodeURIComponent(str)));
+    }
+
+    function decodeBase64Unicode(b64) {
+      return decodeURIComponent(escape(atob(b64)));
     }
 
     const ANC_COUNSELING_TEXT = {
@@ -692,34 +779,49 @@
     let activePatientId = null;
     let currentFilter = 'ALL';
 
-    // Check Invitation Gate & Apply Personalized Doctor Header
+    // Check Device-Locked License & Handle Admin Approval Popups
     function checkAccessAndPersonalize() {
-      const params = new URLSearchParams(window.location.search);
-      const urlDoc = params.get('doc');
-      const urlClinic = params.get('clinic');
-      const urlReg = params.get('reg');
-      const isAdmin = params.get('admin') === '1';
+      const devId = getDeviceId();
+      document.getElementById('lock-device-id').textContent = devId;
 
-      if (isAdmin) {
+      const params = new URLSearchParams(window.location.search);
+      const isAdminParam = params.get('admin') === '1';
+      const approveParam = params.get('approve');
+      const keyParam = params.get('key');
+
+      if (isAdminParam) {
         localStorage.setItem(ADMIN_KEY, '1');
         localStorage.setItem(UNLOCKED_KEY, '1');
       }
 
-      if (urlDoc || urlClinic || urlReg) {
-        settings = {
-          clinic: urlClinic ? urlClinic.trim() : settings.clinic,
-          doctor: urlDoc ? urlDoc.trim() : settings.doctor,
-          address: urlReg ? urlReg.trim() : settings.address
-        };
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-        localStorage.setItem(UNLOCKED_KEY, '1');
+      // If an Activation Key was passed in URL (?key=...)
+      if (keyParam) {
+        tryVerifyKey(keyParam.trim());
       }
 
-      if ((isAdmin || urlDoc || urlClinic || urlReg) && window.history && window.history.replaceState) {
+      // If Admin opened an Approval Request Link (?admin=1&approve=...)
+      if (approveParam && localStorage.getItem(ADMIN_KEY) === '1') {
+        try {
+          const decoded = JSON.parse(decodeBase64Unicode(approveParam));
+          if (decoded && decoded.dev && decoded.doc) {
+            pendingApprovalPayload = decoded;
+            document.getElementById('appr-doc').textContent = decoded.doc;
+            document.getElementById('appr-clinic').textContent = decoded.clinic || '-';
+            document.getElementById('appr-reg').textContent = decoded.reg || '-';
+            document.getElementById('appr-dev').textContent = decoded.dev;
+            document.getElementById('admin-approval-modal').classList.remove('hidden');
+            document.getElementById('admin-approval-modal').classList.add('flex');
+          }
+        } catch (err) {
+          console.error('Invalid approval payload');
+        }
+      }
+
+      if ((isAdminParam || approveParam || keyParam) && window.history && window.history.replaceState) {
         window.history.replaceState({}, document.title, window.location.pathname);
       }
 
-      const isUnlocked = localStorage.getItem(UNLOCKED_KEY) === '1' || patients.length > 0;
+      const isUnlocked = localStorage.getItem(UNLOCKED_KEY) === '1' || localStorage.getItem(ADMIN_KEY) === '1';
       if (isUnlocked) {
         document.getElementById('invite-lock-screen').classList.add('hidden');
         document.getElementById('app-shell').classList.remove('hidden');
@@ -731,13 +833,86 @@
       }
     }
 
-    function requestInviteAccess() {
+    // Doctor Step 1: Send Device-Bound Approval Request to Admin WhatsApp
+    function requestInviteAccess(e) {
+      e.preventDefault();
+      const devId = getDeviceId();
+      const doc = document.getElementById('req-doctor').value.trim();
+      const clinic = document.getElementById('req-clinic').value.trim();
+      const reg = document.getElementById('req-reg').value.trim();
+
+      const payload = encodeBase64Unicode(JSON.stringify({ dev: devId, doc, clinic, reg }));
+      const adminApproveUrl = `${APP_SHARE_URL}?admin=1&approve=${encodeURIComponent(payload)}`;
+
       const msg =
-        `Hello, I would like to request a free personalized clinic link for *OB/GYN Clinic & ANC Manager*.\n\n` +
-        `• *Doctor Name:* \n` +
-        `• *Clinic Name:* \n` +
-        `• *Reg. No. & Area:* `;
+        `Hello, I am requesting approval for *OB/GYN Clinic & ANC Manager*.\n\n` +
+        `• *Doctor:* ${doc}\n` +
+        `• *Clinic:* ${clinic}\n` +
+        `• *Reg. & Area:* ${reg}\n` +
+        `• *Device ID:* ${devId}\n\n` +
+        `👉 *Tap to Approve in Admin Panel:*\n${adminApproveUrl}`;
+
       window.open(`https://wa.me/${COORDINATOR_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    // Admin Action: Approve Request & Send Device-Locked Key via WhatsApp
+    function closeApprovalModal() {
+      document.getElementById('admin-approval-modal').classList.add('hidden');
+      document.getElementById('admin-approval-modal').classList.remove('flex');
+      pendingApprovalPayload = null;
+    }
+
+    function approveAndSendKey() {
+      if (!pendingApprovalPayload) return;
+      const { dev, doc, clinic, reg } = pendingApprovalPayload;
+      const sig = computeDeviceSignature(dev, doc, clinic, reg);
+      const activationKey = encodeBase64Unicode(JSON.stringify({ dev, doc, clinic, reg, sig }));
+      const directUnlockLink = `${APP_SHARE_URL}?key=${encodeURIComponent(activationKey)}`;
+
+      const msg =
+        `Hello *${doc}*,\n\n` +
+        `✅ Your clinic access for *OB/GYN Clinic & ANC Manager* has been *APPROVED*!\n\n` +
+        `👉 *Tap here to unlock directly on your registered device:*\n${directUnlockLink}\n\n` +
+        `🔑 *Or paste your Device-Locked Activation Key:*\n${activationKey}\n\n` +
+        `📲 *Tip:* After opening, tap the yellow *"Install App"* button to place an icon on your PC/phone with no browser address bar.`;
+
+      closeApprovalModal();
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    // Doctor Step 2: Verify Device-Locked Activation Key
+    function activateWithKey() {
+      const rawKey = document.getElementById('activation-key-input').value.trim();
+      if (!rawKey) return;
+      const ok = tryVerifyKey(rawKey);
+      if (ok) {
+        location.reload();
+      } else {
+        const errEl = document.getElementById('activation-error');
+        errEl.textContent = '❌ Invalid key or this key is locked to a different device. Please request your own key.';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function tryVerifyKey(rawKey) {
+      try {
+        const parsed = JSON.parse(decodeBase64Unicode(rawKey));
+        const currentDevId = getDeviceId();
+        if (!parsed || parsed.dev !== currentDevId) return false;
+        const expectedSig = computeDeviceSignature(parsed.dev, parsed.doc, parsed.clinic, parsed.reg);
+        if (parsed.sig !== expectedSig) return false;
+
+        settings = {
+          clinic: parsed.clinic,
+          doctor: parsed.doc,
+          address: parsed.reg
+        };
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        localStorage.setItem(UNLOCKED_KEY, '1');
+        return true;
+      } catch (e) {
+        return false;
+      }
     }
 
     // IST-Safe Local Date Helpers (Zero UTC Drift)
@@ -871,7 +1046,6 @@
       if (card.usgGrowth) scanList.push(`<p>• <strong>Growth/Doppler:</strong> ${card.usgGrowth}</p>`);
       document.getElementById('sum-scans').innerHTML = scanList.length ? scanList.join('') : 'No scans logged yet.';
 
-      // Populate edit inputs
       document.getElementById('pc-husb-blood').value = card.husbBlood || '';
       document.getElementById('pc-serology').value = card.serology || '';
       document.getElementById('pc-tt1').value = card.tt1 || '';
@@ -913,7 +1087,7 @@
       togglePaperlessEditor(false);
     }
 
-    // 1-Tap WhatsApp Complete ANC Summary Card (Patient Digital Copy)
+    // 1-Tap WhatsApp Complete ANC Summary Card
     function whatsappFullAncCard() {
       const p = patients.find(x => x.id === activePatientId);
       if (!p) return;
@@ -1003,7 +1177,6 @@
       banner.classList.remove('hidden');
     }
 
-    // Check Due Follow-Up Status
     function getLatestNextVisit(p) {
       const vWithNext = (p.visits || []).find(v => v.nextVisit);
       return vWithNext ? vWithNext.nextVisit : null;
@@ -1035,7 +1208,6 @@
       window.open(waUrl, '_blank');
     }
 
-    // Today's OPD & Collection Summary
     function updateTodayStats() {
       const today = todayLocalYMD();
       let visitCount = 0;
@@ -1052,35 +1224,7 @@
       document.getElementById('today-collection-badge').textContent = totalFees.toLocaleString('en-IN');
     }
 
-    // Admin Action: Generate & Share Exclusive Personalized Link
-    function sharePersonalizedDoctorLink() {
-      const clinicVal = document.getElementById('s-clinic').value.trim();
-      const docVal = document.getElementById('s-doctor').value.trim();
-      const regVal = document.getElementById('s-address').value.trim();
-
-      if (!docVal) {
-        alert('Please enter the Doctor Name first.');
-        return;
-      }
-
-      const url = new URL(APP_SHARE_URL);
-      if (clinicVal) url.searchParams.set('clinic', clinicVal);
-      if (docVal) url.searchParams.set('doc', docVal);
-      if (regVal) url.searchParams.set('reg', regVal);
-
-      const personalizedLink = url.toString();
-      const msg =
-        `Hello *${docVal}*,\n\n` +
-        `Here is your exclusive, personalized link for *OB/GYN Clinic & ANC Manager* pre-configured with your clinic letterhead:\n` +
-        `👉 ${personalizedLink}\n\n` +
-        `📲 *Install on Clinic PC or Phone:* Open in Chrome/Edge and tap *"Install App"* in the top bar to place a standalone desktop icon with NO browser address bar.\n` +
-        `✅ *Paperless Maternity & Gynec EHR:* Stores Baseline ANC Serology, 4-Scan USG Log, Tdap/Anti-D dates & 1-tap WhatsApp / A4 ANC Summary Cards.\n` +
-        `✅ *100% Local Data Privacy:* All patient records stay strictly on your own PC/phone—nothing is stored on any server.`;
-
-      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
-    }
-
-    // Settings Management
+    // Settings Management (Hard-Locked for Approved Doctors, Editable only for Admin)
     function applyHeaderSettings() {
       document.getElementById('header-clinic-name').textContent = settings.clinic;
       document.getElementById('header-doc-info').textContent = settings.address
@@ -1089,15 +1233,25 @@
     }
 
     function openSettings() {
-      document.getElementById('s-clinic').value = settings.clinic;
-      document.getElementById('s-doctor').value = settings.doctor;
-      document.getElementById('s-address').value = settings.address;
-
       const isAdmin = localStorage.getItem(ADMIN_KEY) === '1';
+      const cInput = document.getElementById('s-clinic');
+      const dInput = document.getElementById('s-doctor');
+      const aInput = document.getElementById('s-address');
+
+      cInput.value = settings.clinic;
+      dInput.value = settings.doctor;
+      aInput.value = settings.address;
+
+      cInput.disabled = !isAdmin;
+      dInput.disabled = !isAdmin;
+      aInput.disabled = !isAdmin;
+
       if (isAdmin) {
-        document.getElementById('admin-link-generator').classList.remove('hidden');
+        document.getElementById('locked-header-note').classList.add('hidden');
+        document.getElementById('save-settings-btn').classList.remove('hidden');
       } else {
-        document.getElementById('admin-link-generator').classList.add('hidden');
+        document.getElementById('locked-header-note').classList.remove('hidden');
+        document.getElementById('save-settings-btn').classList.add('hidden');
       }
 
       document.getElementById('settings-modal').classList.remove('hidden');
@@ -1111,6 +1265,7 @@
 
     function saveSettings(e) {
       e.preventDefault();
+      if (localStorage.getItem(ADMIN_KEY) !== '1') return;
       settings = {
         clinic: document.getElementById('s-clinic').value.trim(),
         doctor: document.getElementById('s-doctor').value.trim(),
@@ -1320,7 +1475,6 @@
       const gynecEl = document.getElementById('pt-gynec-meta');
       gynecEl.textContent = p.menstrual ? `Menstrual / Screening: ${p.menstrual}` : '';
 
-      // Render High-Risk / Rh-Negative Badges
       const riskBox = document.getElementById('high-risk-alerts');
       const alerts = getPatientRiskAlerts(p);
       if (alerts.length > 0) {
@@ -1357,7 +1511,6 @@
       renderVisitHistory(p);
     }
 
-    // ANC Vitals, Weight Gain & Lab Trend Flowsheet
     function renderFlowsheet(p) {
       const card = document.getElementById('flowsheet-card');
       const body = document.getElementById('flowsheet-body');
@@ -1406,14 +1559,12 @@
       return !isNaN(val) && val < 11.0;
     }
 
-    // Lab Bundle Helper
     function applyLabBundle(text) {
       const box = document.getElementById('v-labs');
       const existing = box.value.trim();
       box.value = existing ? `${existing}\n• ${text}` : `• ${text}`;
     }
 
-    // Protocols & Custom Favorite Rx Templates
     function renderProtocolButtons() {
       const container = document.getElementById('protocol-buttons');
       container.innerHTML = '';
@@ -1465,7 +1616,6 @@
       renderProtocolButtons();
     }
 
-    // Medicine Rows (Mobile-Responsive with Clear Labels)
     function addMedRow(name = '', dose = '1-0-1', timing = 'After meals', days = '30 days') {
       const container = document.getElementById('med-rows');
       const row = document.createElement('div');
@@ -1629,7 +1779,7 @@
       });
     }
 
-    // Print Complete 1-Page Paperless Maternity Summary Card (Strict 1-Page A4 Fit)
+    // Print Complete 1-Page Paperless Maternity Summary Card
     function printFullAncCard() {
       const p = patients.find(x => x.id === activePatientId);
       if (!p) return;
@@ -1719,7 +1869,6 @@
       printArea.classList.add('hidden');
     }
 
-    // WhatsApp Patient Summary
     function whatsappSavedVisit(ptId, visitId) {
       const p = patients.find(x => x.id === ptId);
       if (!p) return;
@@ -1757,7 +1906,6 @@
       window.open(waUrl, '_blank');
     }
 
-    // Print A4 Prescription
     function printSavedVisit(ptId, visitId) {
       const p = patients.find(x => x.id === ptId);
       if (!p) return;
@@ -1843,7 +1991,6 @@
       printArea.classList.add('hidden');
     }
 
-    // Print Investigation & Ultrasound Requisition Slip
     function printSavedLab(ptId, visitId) {
       const p = patients.find(x => x.id === ptId);
       if (!p) return;
@@ -1896,7 +2043,6 @@
       printArea.classList.add('hidden');
     }
 
-    // Print OPD Fee Receipt
     function printSavedReceipt(ptId, visitId) {
       const p = patients.find(x => x.id === ptId);
       if (!p) return;
@@ -1942,7 +2088,6 @@
       printArea.classList.add('hidden');
     }
 
-    // Backup & Restore (Includes Custom Protocols & Paperless ANC Cards)
     function exportBackup() {
       const payload = {
         exportedAt: new Date().toISOString(),
@@ -1968,19 +2113,13 @@
           const data = JSON.parse(e.target.result);
           if (Array.isArray(data.patients)) {
             patients = data.patients;
-            if (data.settings) {
-              settings = data.settings;
-              localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-              applyHeaderSettings();
-            }
             if (Array.isArray(data.customProtocols)) {
               customProtocols = data.customProtocols;
               localStorage.setItem(PROTOCOLS_KEY, JSON.stringify(customProtocols));
               renderProtocolButtons();
             }
-            localStorage.setItem(UNLOCKED_KEY, '1');
             persistPatients();
-            alert('Backup restored successfully!');
+            alert('Patient records restored successfully!');
           } else {
             alert('Invalid backup file format.');
           }
