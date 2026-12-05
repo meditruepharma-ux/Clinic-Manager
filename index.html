@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OB/GYN Clinic Manager v2.4 — Paperless Maternity & Gynec EHR</title>
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OB/GYN Clinic" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>OB/GYN Clinic Manager v2.5 — Desktop & Mobile Clinical EHR</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @media print {
@@ -33,16 +39,16 @@
       <div class="w-14 h-14 bg-teal-50 text-teal-700 rounded-2xl flex items-center justify-center text-2xl font-extrabold mx-auto mb-4 border border-teal-200">
         🔒
       </div>
-      <span class="text-[11px] font-bold uppercase tracking-widest text-teal-700 bg-teal-50 px-3 py-1 rounded-full">Invite-Only Clinical Utility</span>
+      <span class="text-[11px] font-bold uppercase tracking-widest text-teal-700 bg-teal-50 px-3 py-1 rounded-full">Invite-Only Clinical Software</span>
       <h1 class="text-xl font-extrabold text-slate-900 mt-3">OB/GYN Clinic & ANC Manager</h1>
       <p class="text-xs text-slate-600 mt-2 leading-relaxed">
-        This digital paperless OPD & ANC management system is provided exclusively via personalized clinic invitation links pre-configured with your clinic letterhead and registration details.
+        This installable PC & mobile clinical software is provided exclusively via personalized clinic invitation links pre-configured with your clinic letterhead and registration details.
       </p>
 
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 my-5 text-left text-xs text-slate-700 space-y-1.5">
         <p class="font-bold text-slate-800">Included in Your Personalized Setup:</p>
+        <p>✓ Installable Standalone Desktop & Phone App (No Address Bar)</p>
         <p>✓ Complete Paperless ANC Card (Serology, 4-Scan USG Log, Tdap/Anti-D)</p>
-        <p>✓ 1-Tap WhatsApp & 1-Page A4 Printout of Full Maternity Summary</p>
         <p>✓ Automated LMP & USG-Corrected EDD + High-Risk / Rh Alerts</p>
         <p>✓ 100% Local Browser Privacy (Zero Cloud Storage)</p>
       </div>
@@ -71,6 +77,9 @@
           <div class="bg-teal-900/70 border border-teal-500/40 px-3 py-1.5 rounded-lg font-semibold text-emerald-200">
             Today's OPD: <span id="today-visits-badge">0</span> pts • ₹<span id="today-collection-badge">0</span>
           </div>
+          <button id="install-app-btn" onclick="triggerInstallApp()" class="hidden bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-3 py-1.5 rounded-lg shadow-sm transition">
+            📲 Install App
+          </button>
           <button onclick="openSettings()" class="bg-teal-800 hover:bg-teal-900 px-3 py-1.5 rounded-lg font-medium transition">⚙️ Clinic Setup</button>
           <button onclick="exportBackup()" class="bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg font-medium transition">⬇️ Backup</button>
           <label class="bg-teal-600 hover:bg-teal-500 px-3 py-1.5 rounded-lg font-medium cursor-pointer transition">
@@ -607,6 +616,38 @@
     const UNLOCKED_KEY = 'obgyn_clinic_unlocked_v1';
     const APP_SHARE_URL = 'https://drclinicmanager.netlify.app/';
     const COORDINATOR_WHATSAPP = '918149083490';
+    let deferredInstallPrompt = null;
+
+    // Register Service Worker for Standalone Desktop & Mobile Installation
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('install-app-btn');
+      if (btn) btn.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById('install-app-btn');
+      if (btn) btn.classList.add('hidden');
+    });
+
+    async function triggerInstallApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        document.getElementById('install-app-btn').classList.add('hidden');
+      } else {
+        alert('To install on PC or Phone: Click the Install icon in the right corner of your browser address bar, or open browser Menu (⋮) -> "Install OB/GYN Clinic Manager" / "Add to Home Screen".');
+      }
+    }
 
     const ANC_COUNSELING_TEXT = {
       EN: "ANC Care Advice: Maintain at least a 2-hour gap between Iron and Calcium tablets (do not take Iron with tea, coffee, or milk). Take adequate protein (dal, sprouts, paneer/milk, nuts), iron-rich foods, and 2.5–3L water daily. Report immediately if severe headache, blurred vision, swelling, bleeding, or reduced baby movements occur.",
@@ -1032,9 +1073,9 @@
         `Hello *${docVal}*,\n\n` +
         `Here is your exclusive, personalized link for *OB/GYN Clinic & ANC Manager* pre-configured with your clinic letterhead:\n` +
         `👉 ${personalizedLink}\n\n` +
+        `📲 *Install on Clinic PC or Phone:* Open in Chrome/Edge and tap *"Install App"* in the top bar to place a standalone desktop icon with NO browser address bar.\n` +
         `✅ *Paperless Maternity & Gynec EHR:* Stores Baseline ANC Serology, 4-Scan USG Log, Tdap/Anti-D dates & 1-tap WhatsApp / A4 ANC Summary Cards.\n` +
-        `✅ *100% Local Data Privacy:* All patient records stay strictly on your own phone/PC—nothing is stored on any server.\n` +
-        `✅ *OB/GYN Built-in:* Auto-calculates LMP & USG-Corrected EDD, Rh/PIH/Anemia alerts, ANC Vitals/Weight Gain Flowsheets, Lab Requisitions & Due Follow-up reminders.`;
+        `✅ *100% Local Data Privacy:* All patient records stay strictly on your own PC/phone—nothing is stored on any server.`;
 
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
