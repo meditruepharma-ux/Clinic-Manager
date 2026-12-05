@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OB/GYN Clinic Manager v2.3.1 — Paperless Maternity & Gynec EHR</title>
+  <title>OB/GYN Clinic Manager v2.4 — Paperless Maternity & Gynec EHR</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @media print {
@@ -42,7 +42,7 @@
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 my-5 text-left text-xs text-slate-700 space-y-1.5">
         <p class="font-bold text-slate-800">Included in Your Personalized Setup:</p>
         <p>✓ Complete Paperless ANC Card (Serology, 4-Scan USG Log, Tdap/Anti-D)</p>
-        <p>✓ Pre-configured A4 Prescription, Lab Requisition & Receipt Header</p>
+        <p>✓ 1-Tap WhatsApp & 1-Page A4 Printout of Full Maternity Summary</p>
         <p>✓ Automated LMP & USG-Corrected EDD + High-Risk / Rh Alerts</p>
         <p>✓ 100% Local Browser Privacy (Zero Cloud Storage)</p>
       </div>
@@ -145,6 +145,9 @@
                 <p id="pt-gynec-meta" class="text-xs text-slate-500 mt-0.5"></p>
               </div>
               <div class="flex flex-wrap gap-2">
+                <button onclick="whatsappFullAncCard()" class="text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg font-semibold shadow-sm">
+                  💬 WhatsApp ANC Card
+                </button>
                 <button onclick="printFullAncCard()" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg font-semibold shadow-sm">
                   🖨️ Full ANC Card
                 </button>
@@ -869,6 +872,57 @@
       togglePaperlessEditor(false);
     }
 
+    // 1-Tap WhatsApp Complete ANC Summary Card (Patient Digital Copy)
+    function whatsappFullAncCard() {
+      const p = patients.find(x => x.id === activePatientId);
+      if (!p) return;
+      const ob = calculateObstetrics(p);
+      const card = p.ancCard || {};
+      const alerts = getPatientRiskAlerts(p);
+      const latestV = (p.visits || [])[0];
+      const nextDate = getLatestNextVisit(p);
+
+      let cleanPhone = (p.phone || '').replace(/\D/g, '');
+      if (cleanPhone.length === 10) cleanPhone = '91' + cleanPhone;
+
+      const vitalsLine = latestV
+        ? [
+            latestV.wt ? `Wt ${latestV.wt}kg` : '',
+            latestV.bp ? `BP ${latestV.bp}` : '',
+            latestV.hb ? `Hb ${latestV.hb}` : '',
+            latestV.tsh ? `TSH ${latestV.tsh}` : '',
+            latestV.sugar ? `OGTT ${latestV.sugar}` : ''
+          ].filter(Boolean).join(' | ')
+        : '';
+
+      const msg =
+        `*${settings.clinic}*\n` +
+        `${settings.doctor}\n` +
+        `📋 *DIGITAL ANTENATAL SUMMARY CARD*\n` +
+        `Date: ${formatDateIN(todayLocalYMD())} | ID: ${p.id}\n\n` +
+        `*Patient:* ${p.name} (${p.age} Yrs)\n` +
+        `• *Blood Group:* ${p.blood || '-'} ${card.husbBlood ? `(Husband: ${card.husbBlood})` : ''}\n` +
+        `• *Obstetric Score:* ${p.gpla || '-'}\n` +
+        `• *LMP:* ${formatDateIN(p.lmp)} | *EDD (${ob.source || 'Est'}):* ${ob.edd}\n` +
+        `• *Current Gestational Age:* ${ob.ga}\n` +
+        (alerts.length ? `\n*Clinical Alerts:*\n${alerts.join('\n')}\n` : '') +
+        `\n*Baseline Screening & Vaccines:*\n` +
+        `• *Serology:* ${card.serology || 'Pending'}\n` +
+        `• *Tdap/TT 1:* ${formatDateIN(card.tt1)} | *TT 2:* ${formatDateIN(card.tt2)} | *Anti-D:* ${formatDateIN(card.antiD)}\n` +
+        `\n*Ultrasound Scan Summary:*\n` +
+        `• *Dating Scan:* ${card.usgDating || '-'}\n` +
+        `• *NT/NB Scan:* ${card.usgNt || '-'}\n` +
+        `• *TIFFA Scan:* ${card.usgTiffa || '-'}\n` +
+        `• *Growth/Doppler:* ${card.usgGrowth || '-'}\n` +
+        (vitalsLine ? `\n*Latest Checkup (${formatDateIN(latestV.date)}):*\n${vitalsLine}\n` : '') +
+        (nextDate ? `\n📅 *Next Scheduled Visit:* ${formatDateIN(nextDate)}` : '');
+
+      const waUrl = cleanPhone
+        ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(waUrl, '_blank');
+    }
+
     // Pre-Pregnancy BMI & Gestational Weight Gain Target
     function renderBmiAndWeightTarget(p) {
       const banner = document.getElementById('bmi-banner');
@@ -978,7 +1032,7 @@
         `Hello *${docVal}*,\n\n` +
         `Here is your exclusive, personalized link for *OB/GYN Clinic & ANC Manager* pre-configured with your clinic letterhead:\n` +
         `👉 ${personalizedLink}\n\n` +
-        `✅ *Paperless Maternity & Gynec EHR:* Stores Baseline ANC Serology, 4-Scan USG Log, Tdap/Anti-D dates & full 1-click ANC Summary Cards.\n` +
+        `✅ *Paperless Maternity & Gynec EHR:* Stores Baseline ANC Serology, 4-Scan USG Log, Tdap/Anti-D dates & 1-tap WhatsApp / A4 ANC Summary Cards.\n` +
         `✅ *100% Local Data Privacy:* All patient records stay strictly on your own phone/PC—nothing is stored on any server.\n` +
         `✅ *OB/GYN Built-in:* Auto-calculates LMP & USG-Corrected EDD, Rh/PIH/Anemia alerts, ANC Vitals/Weight Gain Flowsheets, Lab Requisitions & Due Follow-up reminders.`;
 
